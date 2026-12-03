@@ -75,7 +75,7 @@ td.l{text-align:left}
 </head>
 <body>
 <header>
-  <h1>태양광 결선도 작성기</h1><span class="ver">v7 · 검토용 초안</span>
+  <h1>태양광 결선도 작성기</h1><span class="ver">v8 · 검토용 초안</span>
 </header>
 <nav>
   <button data-t="in" class="on">① 사양 입력</button>
@@ -99,6 +99,7 @@ td.l{text-align:left}
     <button class="btn" id="b-crit">기준값 기본으로</button>
   </div>
   <div class="grid" id="form"></div>
+  <div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">케이블 굵기·회로 수 추천 (자동)</h3><div id="rec1"><p class="why">사양을 채우면 구간별 추천이 여기에 나옵니다.</p></div></div>
 </section>
 
 <!-- ② 결선도 -->
@@ -110,6 +111,10 @@ td.l{text-align:left}
   <div id="sld-miss"></div>
   <div class="svgwrap" id="sld"></div>
   <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 8px">케이블 굵기·회로 수 추천 (자동)</h3>
+    <div id="rec2"></div>
+  </div>
+  <div class="card">
     <h3 style="margin:0 0 10px">기기·케이블 선정표</h3>
     <div id="sel"></div>
   </div>
@@ -208,7 +213,7 @@ const FORM=[
   {id:'a_parallel2',l:'묶음2 병렬 수',u:'줄',ph:'없으면 비움'},
   {id:'a_series3',l:'묶음3 직렬 수',u:'장',ph:'없으면 비움'},
   {id:'a_parallel3',l:'묶음3 병렬 수',u:'줄',ph:'없으면 비움'},
-  {id:'s_cb',l:'접속반',t:'sel',o:[['auto','자동 판단'],['use','사용'],['none','미사용(인버터 직결)']]},
+  {id:'s_cb',l:'접속반',t:'sel',o:[['none','인버터 일체형 (접속반 내장)'],['use','별도 접속반 사용'],['auto','자동 판단']]},
  ]},
  {g:'인버터 (모두 같은 기종 기준)',f:[
   {id:'i_model',l:'모델명',t:'text',ph:'예: ○○ 50kW'},
@@ -219,7 +224,7 @@ const FORM=[
   {id:'i_mppt_min',l:'최대출력추종 최저전압',u:'V',ph:'예: 180'},
   {id:'i_mppt_max',l:'최대출력추종 최고전압',u:'V',ph:'예: 1000'},
   {id:'i_str_in',l:'스트링 입력 단자 수',u:'개',ph:'예: 8'},
-  {id:'i_fuse',l:'내장 직류 퓨즈 정격',u:'A',ph:'인버터 직결일 때 (예: 25)'},
+  {id:'i_fuse',l:'내장 직류 퓨즈 정격',u:'A',ph:'일체형 인버터 안의 스트링 퓨즈 (예: 25)'},
   {id:'i_iac',l:'정격 출력전류',u:'A',ph:'비우면 출력으로 계산'},
  ]},
  {g:'계통 연계',f:[
@@ -229,11 +234,11 @@ const FORM=[
   {id:'g_mva',l:'한전 계통 단락용량',u:'MVA',ph:'비우면 무한대(가장 크게) 가정'},
  ]},
  {g:'케이블 길이 (편도)',f:[
-  {id:'L1',l:'모듈 → 접속반',u:'m',ph:'접속반 없으면 모듈 → 인버터'},
+  {id:'L1',l:'모듈 → 인버터',u:'m',ph:'별도 접속반이면 모듈 → 접속반'},
   {id:'L2',l:'접속반 → 인버터',u:'m',ph:'접속반 쓸 때만'},
   {id:'L3',l:'인버터 → 집합반',u:'m',ph:''},
   {id:'L4',l:'집합반 → 연계점',u:'m',ph:'특고압이면 집합반 → 변압기'},
-  {id:'L5',l:'집합반 → 소내 분전반',u:'m',ph:''},
+  {id:'L5',l:'소내 부하까지 (반 밖일 때만)',u:'m',ph:'반 안이면 비움'},
  ]},
  {g:'소내 전원',f:[
   {id:'h_kw',l:'소내 부하 합계',u:'kW',ph:'예: 3 (없으면 비움)'},
@@ -253,14 +258,14 @@ const FORM=[
   {id:'c_m_dc',l:'직류 (모듈 → 인버터)',t:'sel',o:MOPT,d:'B1'},
   {id:'c_m_inv',l:'인버터 → 분전반',t:'sel',o:MOPT,d:'B1'},
   {id:'c_m_main',l:'분전반 → 연계점 (인입)',t:'sel',o:MOPT,d:'B1'},
-  {id:'c_m_house',l:'소내 전원',t:'sel',o:MOPT,d:'B1'},
-  {id:'c_circ',l:'같이 까는 회로 수',t:'sel',o:[['1','1회로'],['2','2회로 (감소계수 적용)'],['3','3회로'],['4','4회로 이상']],d:'1'},
+  {id:'c_m_house',l:'소내 부하까지 (반 밖일 때만)',t:'sel',o:MOPT,d:'B1'},
  ]},
  {g:'기준값 (보통은 그대로 두세요)',crit:true,f:[
   {id:'c_capbase',l:'차단기 기준 용량',t:'sel',o:[['mod','모듈 용량 (회사 기준표 방식)'],['inv','인버터 정격출력']],d:'mod'},
   {id:'c_mfac',l:'교류 여유율',u:'배',d:'1.15'},
   {id:'c_acbkw',l:'ACB반으로 바꾸는 발전용량',u:'kW',d:'300'},
   {id:'c_mf',l:'직류 여유율',u:'배',d:'1.25'},
+  {id:'c_circ',l:'다른 케이블과 같이 까는 회로 수',t:'sel',o:[['1','1 (따로 깜, 보통)'],['2','2회로'],['3','3회로'],['4','4회로 이상']],d:'1'},
   {id:'c_gt',l:'케이블 허용전류 조건',t:'sel',o:[['gt','차단기 정격보다 클 것 (회사 기준표)'],['ge','차단기 정격 이상 (전기설비기술기준)']],d:'gt'},
   {id:'c_vdmode',l:'전압강하 허용 기준',t:'sel',o:[['guide','지침 길이별 (60m 3%·120m 5%·200m 6%·초과 7%)'],['fixed','직접 입력']],d:'guide'},
   {id:'c_vd',l:'허용 전압강하 (직접)',u:'%',d:'3'},
@@ -278,8 +283,9 @@ const FORM=[
  ]},
 ];
 const HINTS={
+ L5:'소내 차단기(MCCB·ELB)는 저압반 안에 있습니다. 감시장치·조명·콘센트처럼 부하가 반 밖에 있을 때만 그 거리를 적으세요. 비우면 반 내부 배선으로 봅니다.',
  o_cab_house:'④ 계산 과정의 후보 표에서 "이걸로"를 누르면 여기에 자동으로 들어갑니다. "굵기*회로 수"로 적습니다.',
- c_circ:'케이블 여러 회로를 한 덕트·트레이에 같이 넣으면 허용전류가 줄어듭니다 (예: 덕트 2회로 0.8배).',
+ c_circ:'추천 기능과는 다릅니다. 이 케이블과 상관없는 다른 회로가 같은 덕트·트레이에 같이 들어갈 때만 바꾸세요. 우리 케이블을 몇 회로로 나눌지는 자동 추천됩니다.',
  c_capbase:'회사 기준표는 모듈 용량(장수 × 출력)으로 정격전류를 구합니다. 인버터 사양서 출력전류를 입력하면 그 값이 우선입니다.',
  c_mfac:'회사 기준표 최소 안전율 1.15배. 감리 쪽 기준이 다르면 바꾸세요.',
  c_kamain:'비우면 계산한 단락전류로만 고릅니다. 감리 관례(예: 25kA)로 맞추고 싶을 때만 적으세요.',
@@ -296,7 +302,7 @@ const HINTS={
  t_kva:'저압: 비우면 기본값 300kVA (한전 측 변압기를 모를 때 쓰는 일반값)',
  t_z:'저압: 비우면 기본값 4%',
  g_mva:'모르면 비워 두세요. 비우면 단락전류가 가장 크게(안전하게) 나옵니다.',
- s_cb:'자동: 병렬 수가 스트링 입력 단자 수보다 많으면 접속반 사용 (단자 수 모르면 3병렬 이상일 때 사용)',
+ s_cb:'인버터 일체형: 접속반이 인버터 안에 들어 있어 스트링이 인버터로 바로 들어갑니다. 퓨즈는 "내장 직류 퓨즈 정격"으로 검토합니다.',
  c_kt:'주위 온도가 30℃보다 높으면 1보다 작게 (예: 40℃ → 0.91)',
 };
 const TEXT_IDS=['s_name','m_model','i_model','h_desc'];
@@ -378,7 +384,7 @@ function calc(v){
   let useCB, cbWhy;
   const sin=num(v.i_str_in);
   if(v.s_cb==='use'){useCB=true;cbWhy='직접 "사용"으로 정했습니다.';}
-  else if(v.s_cb==='none'){useCB=false;cbWhy='직접 "미사용"으로 정했습니다.';}
+  else if(v.s_cb==='none'||!v.s_cb){useCB=false;cbWhy='인버터 일체형(접속반 내장)이라 별도 접속반이 없습니다. 스트링은 인버터로 바로 들어가고, 스트링 퓨즈는 인버터 안에 있어 "내장 직류 퓨즈 정격"으로 검토합니다.';}
   else if(!isNaN(sin)){useCB=Ptot>sin;cbWhy=`스트링 ${Ptot}줄 ${useCB?'>':'≤'} 인버터 입력 단자 ${sin}개 → ${useCB?'단자가 모자라 접속반 사용':'단자에 바로 연결 가능, 접속반 미사용'}`;}
   else {useCB=Ptot>=3;cbWhy=`입력 단자 수를 몰라 스트링 줄 수로 판단: ${Ptot}줄 → ${useCB?'3줄 이상이라 접속반 사용':'2줄 이하라 미사용'}`;}
 
@@ -406,7 +412,7 @@ function calc(v){
     W('모듈 사양서의 "최대 직렬 퓨즈 정격"은 그 모듈이 견딜 수 있는 역전류 한계입니다. 이보다 큰 퓨즈를 쓰면 사고 때 퓨즈보다 모듈이 먼저 탑니다.'),
     W('③ 퓨즈 정격이 맞는지 제조사 공문 또는 시험성적서로 확인합니다. (서류 확인 항목이라 계산으로는 판단하지 않습니다.)'),
     useCB?F(`→ 접속반 퓨즈: ①과 ②를 모두 만족하는 표준값 중 가장 작은 것 = ${fuse??'없음'} A${fuse===null?'  (범위 안에 표준 퓨즈가 없습니다. 모듈·인버터를 다시 확인하세요)':''}`)
-      :(fuse?F(`→ 인버터 내장 퓨즈 ${fuse} A : ① ${f1ok?'만족':'불만족'}${f2ok===null?'':', ② '+(f2ok?'만족':'불만족')}`):W('인버터 직결이라 접속반 퓨즈는 없습니다. 인버터 내장 퓨즈 정격을 적으면 ①·② 기준으로 확인합니다. 한 입력에 스트링이 3줄 이상 병렬로 붙으면 퓨즈가 꼭 필요합니다.')),
+      :(fuse?F(`→ 인버터 내장 퓨즈 ${fuse} A : ① ${f1ok?'만족':'불만족'}${f2ok===null?'':', ② '+(f2ok?'만족':'불만족')}`):W('인버터 일체형이라 퓨즈가 인버터 안에 있습니다. 사양 입력의 "내장 직류 퓨즈 정격"을 적으면 ①·② 기준으로 확인합니다.')),
     F(`④ 퓨즈·차단기 정격전압 ≥ 최고 개방전압 ${f1(vocMax,1)} V → 직류 ${dcV}V용`),
     W('<b>직류 케이블 기준</b>: 케이블 허용전류 ≥ 직류 퓨즈 정격 (퓨즈가 없으면 단락전류 × 직류 여유율). 허용전류는 공사방법(덕트·전선관 B1 등)에 따라 달라집니다.'),
     F(`케이블이 견뎌야 할 전류 = ${fuse?`max(단락전류 × ${c.mf}, 퓨즈 ${fuse}A) = max(${f1(c.mf*Isc,2)}, ${fuse})`:`단락전류 × ${c.mf} = ${Isc} × ${c.mf}`} = ${f1(strReq,2)} A`),
@@ -484,8 +490,8 @@ function calc(v){
     const Ih=hkw*1000/(220*c.pf), hDes=Math.max(c.mfac*Ih,20), hIn=pick(AT,hDes), hMccb=Math.max(30,pick(AT,hIn+0.1));
     const cH=selCable(c,{key:'house',m:c.mhouse,Ib:Ih,Ireq:Math.max(hDes,hIn),L:L5,V:220,k:35.6,loaded:2,min:2.5});
     res.hkw=hkw;res.Ih=Ih;res.hIn=hIn;res.hMccb=hMccb;res.cH=cH;
-    S.push({t:'7. 소내 전원 (집합반 → 소내 분전반)',ok:cH.ok,b:[
-      W('소내 전원은 감시장치·조명·콘센트처럼 발전소 안에서 쓰는 전기입니다. 집합반의 한 상과 중성선에서 단상 220V로 뽑는다고 보고 계산합니다.'),
+    S.push({t:'7. 소내 전원 (반 안 차단기 → 반 밖 부하)',ok:cH.ok,b:[
+      W('소내 전원은 감시장치·조명·콘센트처럼 발전소 안에서 쓰는 전기입니다. 차단기(MCCB·ELB)는 저압반 안에 있고, 한 상과 중성선에서 단상 220V로 뽑습니다. 케이블은 부하가 반 밖에 있을 때만 필요하며, 길이를 비우면 반 내부 배선으로 봅니다.'),
       F(`부하 전류 = ${hkw}kW × 1000 ÷ (220V × 역률 ${c.pf}) = ${f1(Ih,1)} A`),
       F(`누전차단기 기준 = max(${f1(Ih,1)} × ${c.mfac}, 최소 20A) = ${f1(hDes,1)} A → 누전차단기 2극 ${afOf(hIn,true)}AF/${hIn}AT`),
       F(`앞단 배선용차단기 = 누전차단기보다 한 단계 위, 최소 30A → 4극 ${afOf(hMccb)}AF/${hMccb}AT`),
@@ -706,7 +712,7 @@ function draw(r){
     s+=Rc(ix,y-32,iw,64,{r:4});
     s+=Ln(ix,y+32,ix+iw,y-32,{w:1});
     s+=T(ix+20,y-12,'=',{s:16,b:true})+T(ix+iw-20,y+24,'~',{s:18,b:true});
-    s+=T(ix+iw/2,y-38,`인버터 ${id}호기`,{s:11,b:true});
+    s+=T(ix+iw/2,y-38,`인버터 ${id}호기${r.useCB?'':' (접속반 일체형)'}`,{s:11,b:true});
     s+=T(ix+iw/2,y+46,`${f1(r.ikw,1)}kW ${r.ph3?'3상':'단상'}`,{s:10});
     if(r.useCB){
       s+=Ln(X.arrR,y,X.cbL,y)+cabLbl(X.arrR,X.cbL,y,cabName(r.cStr,'str'),`${v.L1?v.L1+'m':''} × ${r.Ptot}회로`);
@@ -721,7 +727,7 @@ function draw(r){
       const dcLbl=r.multi?`TFR-CV 1/C - ${[...new Set(r.G.map(g=>g.cDc.ok?sz(g.cDc.s):'?'))].join('·')}sq × 2L`:cabName(r.cDc,'dc');
       s+=Ln(X.cbR,y,X.invL,y)+cabLbl(X.cbR,X.invL,y,dcLbl,(v.L2?v.L2+'m':'')+(r.multi?` × ${r.G.length}회로(묶음별)`:''));
     } else {
-      s+=Ln(X.arrR,y,X.invL,y)+cabLbl(X.arrR,X.invL,y,cabName(r.cStr,'str'),`${v.L1?v.L1+'m':''} × ${r.Ptot}회로 (인버터 직결)`);
+      s+=Ln(X.arrR,y,X.invL,y)+cabLbl(X.arrR,X.invL,y,cabName(r.cStr,'str'),`${v.L1?v.L1+'m':''} × ${r.Ptot}회로 (접속반 일체형 인버터)`);
     }
     // 인버터 → 집합반
     const acN=cabName(r.cAc,r.ph3?'ac3':'ac1');
@@ -1078,6 +1084,23 @@ function draw2acb(r){
   return s+'</svg>';
 }
 
+/* ================= 케이블 추천 요약 ================= */
+function recSummary(r){
+  const rows=[['직류 (모듈 → '+(r.useCB?'접속반':'인버터')+')',r.cStr,3]];
+  if(r.useCB&&r.cDc) rows.push(['접속반 → 인버터',r.cDc,4]);
+  rows.push(['인버터 → '+(r.acb?'ACB반':'분전반'),r.cAc,5],[(r.acb?'ACB반':'분전반')+' → 연계점 (인입)',r.cMain,6]);
+  if(r.hkw&&r.v.L5) rows.push(['소내 부하까지 (반 밖)',r.cH,7]);
+  const cmb=e=>e?`${sz(e.s)}sq × ${e.npar}회로`:'—';
+  let h=`<table><tr><th>구간</th><th>포설 방법</th><th>추천 (굵기 × 회로 수)</th><th>지금 선정</th><th>허용전류</th><th>다음 후보</th><th></th></tr>`;
+  h+=rows.map(([nm,cb,st])=>{
+    if(!cb) return '';
+    const m=cb.m||(cb.o&&cb.o.m), best=cb.best, others=(cb.cands||[]).filter(e=>!best||e.s!==best.s||e.npar!==best.npar).slice(0,2);
+    const same=best&&cb.s===best.s&&cb.npar===best.npar;
+    return `<tr><td class="l">${nm}</td><td>${m?MN[m]:'—'}</td><td><b>${cmb(best)}</b></td><td>${cb.ok?cmb(cb):'—'}${cb.ov?' <span class="wa">(직접 지정)</span>':''}${!same&&!cb.ov&&cb.ok?'':''}</td><td>${cb.ok?f0(cb.Iz)+'A':'—'}</td><td class="l">${others.map(cmb).join(', ')||'—'}</td><td><button class="btn sm" onclick="goStep(${st})">후보 비교 →</button></td></tr>`;
+  }).join('')+'</table>';
+  return `<p class="why" style="margin:0 0 8px">구간마다 최대 4회로까지 조합을 모두 비교해서 재료비(총 굵기)와 시공성(지중·덕트는 회로 수 적게, 트레이는 가는 케이블)을 따져 추천합니다. "후보 비교"를 누르면 ④ 계산 과정에서 후보 표를 보고 "이걸로"로 바꿀 수 있습니다.</p>`+h;
+}
+
 /* ================= 선정표 ================= */
 function selTable(r){
   const rows=[];
@@ -1088,7 +1111,7 @@ function selTable(r){
   if(r.useCB) r.G.forEach(g=>rows.push(['접속반 → 인버터'+(r.multi?` (묶음${g.k})`:''),`${f1(g.P*num(r.v.m_imp),1)} A`,`직류차단기 2P ${g.dcIn}A / DC${r.dcV}V`,cabName(g.cDc,'dc'),g.cDc.ok?f0(g.cDc.Iz)+' A':'—',vd(g.cDc),ok(g.cDc)]));
   rows.push(['인버터 → 집합반',`${f1(r.Iac,1)} A`,`MCCB ${r.ph3?'4P':'2P'} ${afOf(r.acIn)}AF/${r.acIn}AT ${r.kaMain??'—'}kA`,cabName(r.cAc,r.ph3?'ac3':'ac1'),r.cAc.ok?f0(r.cAc.Iz)+' A':'—',vd(r.cAc),ok(r.cAc)]);
   rows.push([(r.acb?'ACB반':'집합반')+' → '+(r.hv?'변압기':'연계점'),`${f1(r.Itot,1)} A`,r.acb?`ACB 4P ${r.mIn}AT 690V ${r.kaACB??'—'}kA`:`MCCB ${r.sys3?'4P':'2P'} ${r.mIn?afOf(r.mIn):'—'}AF/${r.mIn??'—'}AT ${r.kaMain??'—'}kA`,cabName(r.cMain,r.sys3?'ac3':'ac1'),r.cMain.ok?f0(r.cMain.Iz)+' A':'—',vd(r.cMain),ok(r.cMain)]);
-  if(r.hkw) rows.push(['집합반 → 소내 분전반',`${f1(r.Ih,1)} A`,`MCCB 4P ${afOf(r.hMccb)}AF/${r.hMccb}AT ${r.kaSub??'—'}kA<br>→ ELB 2P ${afOf(r.hIn,true)}AF/${r.hIn}AT ${r.kaSub??'—'}kA`,cabName(r.cH,'ac1'),r.cH.ok?f0(r.cH.Iz)+' A':'—',vd(r.cH),ok(r.cH)]);
+  if(r.hkw) rows.push([r.v.L5?'소내 부하까지 (반 밖)':'소내 전원 (반 내부)',`${f1(r.Ih,1)} A`,`MCCB 4P ${afOf(r.hMccb)}AF/${r.hMccb}AT ${r.kaSub??'—'}kA<br>→ ELB 2P ${afOf(r.hIn,true)}AF/${r.hIn}AT ${r.kaSub??'—'}kA`,r.v.L5?cabName(r.cH,'ac1'):'반 내부 배선 (부하가 반 밖이면 길이 입력)',r.v.L5&&r.cH.ok?f0(r.cH.Iz)+' A':'—',r.v.L5?vd(r.cH):'—',r.v.L5?ok(r.cH):'—']);
   if(r.acb){
     rows.push(['보호계전기','—','디지털 보호계전기 (계측 겸용)','27·59·50/51·67N·81U·81O·81R','—','—','한전 연계기준']);
     rows.push(['계기용 변압기','—',`3Ø PT 380/√3 : 190/√3 V, 퓨즈 F(4A), PTT`,'—','—','—','—']);
@@ -1200,7 +1223,7 @@ function practiceHTML(r){
   st.push(['사양서에서 값 옮겨 적기',`모듈: 출력 ${v.m_pmax}W, 개방전압 ${r.Voc}V, 단락전류 ${r.Isc}A, 최대출력 전압·전류 ${v.m_vmp}V·${r.Imp}A, 온도계수 ${r.tc}%/℃${r.ocpr>0?', 최대 직렬 퓨즈 '+r.ocpr+'A':''}<br>인버터: ${r.ikw}kW × ${r.n}대${r.vmax>0?', 최대 입력 '+r.vmax+'V':''}<br>현장: 설계기준온도 ${r.tmin}℃, 길이 모듈→${r.useCB?'접속반':'인버터'} ${v.L1||'—'}m, 인버터→분전반 ${v.L3||'—'}m, 분전반→연계점 ${v.L4||'—'}m`]);
   st.push(['용량 맞추기',`${r.G.map(g=>`${g.N}직렬 × ${g.P}병렬`).join(' + ')} = 인버터 1대당 ${r.modInv}장 → 전체 ${r.modAll}장 × ${v.m_pmax}W = <b>${f1(r.kwp,2)}kWp</b>. 인버터 ${f1(r.kwInv,1)}kW와 비교하면 ${f1(r.ratio,1)}% ${r.ratio<=105?'→ 105% 이내 OK':'→ 105% 초과, 직병렬 다시'}`]);
   st.push(['가장 추운 날 전압',`(${r.tmin} − 25) × ${r.tc} ÷ 100 = ${f1(r.kT-1,4)} → 1장 ${r.Voc} × ${f1(r.kT,4)} = ${f1(r.Voc*r.kT,2)}V → ${r.G.map(g=>`${g.N}장이면 ${f1(g.vocMax,1)}V`).join(', ')}${r.vmax>0?` → 인버터 ${r.vmax}V 이하 확인`:''}`]);
-  st.push(['직류 퓨즈',`${r.Isc} × 1.5 = ${f1(r.lo,2)}A 보다 크고 ${r.Isc} × 2.4 = ${f1(r.hi,2)}A 보다 작게${r.ocpr>0?`, 모듈 ${r.ocpr}A 이하`:''} → ${r.fuse?`<b>${r.fuse}A</b> (${r.fuseSrc})`:'퓨즈 없음 (인버터 직결, 내장 퓨즈 정격을 적으면 검토)'}`]);
+  st.push(['직류 퓨즈',`${r.Isc} × 1.5 = ${f1(r.lo,2)}A 보다 크고 ${r.Isc} × 2.4 = ${f1(r.hi,2)}A 보다 작게${r.ocpr>0?`, 모듈 ${r.ocpr}A 이하`:''} → ${r.fuse?`<b>${r.fuse}A</b> (${r.fuseSrc})`:'인버터 일체형 — 내장 직류 퓨즈 정격을 적으면 검토'}`]);
   st.push(['직류 케이블',r.cStr.ok?`견딜 전류 ${f1(r.strReq,2)}A → ${MN[r.cStr.m]} 표에서 ${sz(r.cStr.s)}sq = ${f0(r.cStr.Iz)}A (더 큼) → <b>${cabName(r.cStr,'str')}</b>${g0.cStr.pct!==null?`, 전압강하 ${f1(g0.cStr.pct,2)}% (허용 ${g0.cStr.lim}%)`:''}`:'조건에 맞는 케이블 없음']);
   st.push(['인버터 차단기',`${r.baseNm} 기준 전류 ${f1(r.Iac,1)}A × ${c.mfac} = ${f1(r.Iac*c.mfac,1)}A → 표준값 <b>${r.acIn}AT</b> (몸체 ${afOf(r.acIn)}AF, 4극)`]);
   st.push(['인버터 → 분전반 케이블',r.cAc.ok?`허용전류가 ${r.acIn}A보다 큰 조합 → <b>${cab1(ac)}</b> (${f0(r.cAc.Iz)}A)${r.cAc.pct!==null?`, 전압강하 ${f1(r.cAc.pct,2)}%`:''}`:'—']);
@@ -1292,7 +1315,7 @@ function chkTable(r){
       `${RS(r.f1ok)}<br>${RS(r.f2ok)}<br>${RS(null)}`, r.fuseSrc]);
   } else {
     rows.push(['DC 퓨즈','① 1.5 × Isc < In < 2.4 × Isc<br>② In ≤ 모듈 최대 직렬 퓨즈 정격<br>③ 제조사 공문 또는 시험성적서',
-      r.useCB?'범위 안에 맞는 표준 퓨즈가 없습니다':'인버터 직결 — 인버터 내장 퓨즈 정격을 입력하면 검토합니다',RS(r.useCB?false:null),'']);
+      r.useCB?'범위 안에 맞는 표준 퓨즈가 없습니다':'인버터 일체형 — 내장 직류 퓨즈 정격을 입력하면 검토합니다',RS(r.useCB?false:null),'']);
   }
   // 3 직류 케이블
   const cs=r.cStr;
@@ -1594,10 +1617,12 @@ function render(){
     const m=`<div class="miss"><b>아래 사양을 채우면 결선도와 계산이 나옵니다.</b><br>${r.missing.map(x=>'· '+x).join('<br>')}</div>`;
     ms.innerHTML=m; sld.innerHTML=''; sel.innerHTML='—'; st.innerHTML=m;
     document.getElementById('gam-miss').innerHTML=m; document.getElementById('gam').innerHTML='';
-    ['chk','chk2','gam-read'].forEach(id=>document.getElementById(id).innerHTML=''); return;
+    ['chk','chk2','gam-read','rec2'].forEach(id=>document.getElementById(id).innerHTML='');
+    document.getElementById('rec1').innerHTML='<p class="why">사양을 채우면 구간별 추천이 여기에 나옵니다.</p>'; return;
   }
   ms.innerHTML='';
   sld.innerHTML=draw(r);
+  const rc=recSummary(r); document.getElementById('rec1').innerHTML=rc; document.getElementById('rec2').innerHTML=rc;
   const ck=chkTable(r); document.getElementById('chk').innerHTML=ck; document.getElementById('chk2').innerHTML=ck;
   document.getElementById('gam-read').innerHTML=readGuide(r);
   const g2=draw2(r);
@@ -1608,10 +1633,13 @@ function render(){
 }
 
 const EXAMPLE={s_name:'예시 현장',s_type:'flat',s_tmin:'-15',m_model:'예시 590W',m_pmax:'590',m_voc:'52.6',m_isc:'14.1',m_vmp:'44.0',m_imp:'13.41',m_tvoc:'-0.25',m_ocpr:'30',
- a_series:'17',a_parallel:'3',a_series2:'16',a_parallel2:'2',a_series3:'',a_parallel3:'',s_cb:'auto',i_model:'예시 50kW',i_kw:'50',i_count:'2',i_phase:'3',i_vmax:'1100',i_mppt_min:'180',i_mppt_max:'1000',i_str_in:'8',i_fuse:'',i_iac:'',
+ a_series:'17',a_parallel:'3',a_series2:'16',a_parallel2:'2',a_series3:'',a_parallel3:'',s_cb:'none',i_model:'예시 50kW',i_kw:'50',i_count:'2',i_phase:'3',i_vmax:'1100',i_mppt_min:'180',i_mppt_max:'1000',i_str_in:'8',i_fuse:'',i_iac:'',
  g_type:'lv',t_kva:'',t_z:'',g_mva:'',L1:'30',L2:'',L3:'40',L4:'20',L5:'15',h_kw:'3',h_desc:'감시장치, 조명'};
 
 if(typeof document!=='undefined'){
+  window.goStep=n=>{document.querySelector('nav button[data-t="calc"]').click();
+    const st=[...document.querySelectorAll('#steps .step')].find(e=>e.querySelector('h3').textContent.trim().startsWith(n+'.'));
+    if(st) setTimeout(()=>st.scrollIntoView({behavior:'smooth',block:'start'}),50);};
   window.pickCab=(k,val)=>{const el=document.getElementById('o_cab_'+k);if(!el)return;el.value=val;render();};
   buildForm();
   const saved=load();
