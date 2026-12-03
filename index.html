@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>태양광 결선도 작성기</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --line:#d9dce1; --ink:#1d2330; --sub:#5b6474;
+  --main:#1f5fbf; --main-soft:#e8f0fc; --ok:#1d8a4e; --ng:#c62f2f; --warn:#b7791f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#1d2330;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700}
+header .ver{font-size:12px;opacity:.6}
+nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 12px;position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{border:0;background:none;padding:12px 16px;font:inherit;font-size:15px;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--main);border-bottom-color:var(--main);font-weight:700}
+main{max-width:1500px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+fieldset{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 6px;margin:0}
+legend{font-weight:700;padding:0 6px;color:var(--main)}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.row label{flex:0 0 140px;font-size:13px;color:var(--sub)}
+.row input,.row select{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.row input:focus,.row select:focus{outline:2px solid var(--main-soft);border-color:var(--main)}
+.row .u{flex:0 0 46px;font-size:12px;color:var(--sub)}
+.row.hide{display:none}
+.hint{font-size:12px;color:var(--sub);margin:-2px 0 8px 148px;line-height:1.4}
+.crit input{background:#fffbea}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.btn.p{background:var(--main);border-color:var(--main);color:#fff}
+.btn:hover{filter:brightness(.96)}
+.note{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.6;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.svgwrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto}
+.svgwrap svg{display:block;width:100%;min-width:1100px;height:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:#eef1f5;font-weight:700}
+td.l{text-align:left}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--ng);font-weight:700}.wa{color:var(--warn);font-weight:700}
+.miss{background:#fdecec;border:1px solid #f3b9b9;border-radius:8px;padding:12px 14px;margin-bottom:14px;line-height:1.7}
+.step{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.step h3{margin:0;padding:10px 14px;background:#f1f4f9;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.step .b{padding:10px 14px;line-height:1.8}
+.f{font-family:Consolas,"D2Coding",monospace;background:#f6f8fa;border-left:3px solid var(--main);padding:6px 10px;margin:6px 0;white-space:pre-wrap;font-size:13px}
+.why{color:var(--sub);font-size:13px}
+.try{font-size:12.5px;margin:4px 0 0 0;padding-left:18px}
+.try li{margin:1px 0}
+.chk td,.chk th{font-size:12.5px;line-height:1.6;vertical-align:middle}
+.btn.sm{padding:2px 8px;font-size:12px;border-radius:5px}
+.cand{margin:6px 0 10px}.cand td,.cand th{font-size:12.5px;padding:4px 6px}
+.easy{margin-top:12px;border:1px solid #cfe0f7;border-radius:8px;background:#f7fbff}
+.easy summary{cursor:pointer;padding:8px 12px;color:#1f5fbf;font-weight:700}
+.ez{padding:2px 16px 10px;line-height:1.8}.ez p{margin:8px 0}.ez ol,.ez ul{margin:4px 0 8px;padding-left:22px}
+.rg li{margin-bottom:10px;line-height:1.7}
+.ref h2{font-size:17px;margin:22px 0 8px;color:var(--main)}
+.ref p,.ref li{line-height:1.75}
+.ref table{margin:6px 0 10px;max-width:900px}
+@media (max-width:640px){.row label{flex-basis:110px}.hint{margin-left:118px}}
+@media print{
+  @page{size:A3 landscape;margin:8mm}
+  header,nav,.bar,.note,.noprint{display:none!important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  .svgwrap{border:0}
+  .svgwrap svg{min-width:0}
+  .step{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>태양광 결선도 작성기</h1><span class="ver">v7 · 검토용 초안</span>
+</header>
+<nav>
+  <button data-t="in" class="on">① 사양 입력</button>
+  <button data-t="sld">② 일람도·선정표</button>
+  <button data-t="gam">③ 감리 제출용</button>
+  <button data-t="calc">④ 계산 과정</button>
+  <button data-t="ref">⑤ 혼자 그리기 안내</button>
+</nav>
+<main>
+
+<!-- ① 사양 입력 -->
+<section id="t-in" class="tab on">
+  <div class="note">
+    사양을 적으면 바로 결선도와 계산이 바뀝니다. 입력값은 이 컴퓨터 브라우저에 자동 저장됩니다.<br>
+    노란 칸(기준값)은 일반적인 기본값이 들어가 있고, 필요하면 고쳐 쓰면 됩니다.
+  </div>
+  <div class="bar">
+    <button class="btn p" id="b-go">결선도 보기 →</button>
+    <button class="btn" id="b-ex">예시값 채우기</button>
+    <button class="btn" id="b-clr">사양 비우기</button>
+    <button class="btn" id="b-crit">기준값 기본으로</button>
+  </div>
+  <div class="grid" id="form"></div>
+</section>
+
+<!-- ② 결선도 -->
+<section id="t-sld" class="tab">
+  <div class="bar">
+    <button class="btn p" onclick="window.print()">인쇄 (A3 가로)</button>
+    <button class="btn" id="b-svg">그림 파일 저장(SVG)</button>
+  </div>
+  <div id="sld-miss"></div>
+  <div class="svgwrap" id="sld"></div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px">기기·케이블 선정표</h3>
+    <div id="sel"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 10px">검토표 (전기안전공사 검토 양식)</h3>
+    <div id="chk"></div>
+  </div>
+</section>
+
+<!-- 감리 제출용 -->
+<section id="t-gam" class="tab">
+  <div class="bar">
+    <button class="btn p" onclick="window.print()">인쇄 (A3 가로)</button>
+    <button class="btn" id="b-svg2">그림 파일 저장(SVG)</button>
+  </div>
+  <div class="note">감리 쪽 저압 연계 단선결선도 양식에 맞춘 그림입니다. 교류 쪽(한전 → 책임분계점 → 계량함 → 연계분전반 → 인버터)만 그립니다. 직류 쪽은 ② 일람도에서 보세요.</div>
+  <div id="gam-miss"></div>
+  <div class="svgwrap" id="gam"></div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 6px">도면 읽는 법 (위에서 아래로)</h3>
+    <p class="why" style="margin:0 0 10px">각 기호가 무슨 뜻이고, 적힌 값이 어떤 계산에서 나왔는지입니다.</p>
+    <div id="gam-read"></div>
+  </div>
+</section>
+
+<!-- ③ 계산 과정 -->
+<section id="t-calc" class="tab">
+  <div class="note">각 항목이 어떤 공식으로, 어떤 숫자를 넣어서 나왔는지 순서대로 보여줍니다. 공식 아래 회색 글은 "왜 이렇게 하는지" 설명입니다. 단계별 일반 설명은 ⑤ 혼자 그리기 안내 탭에 있습니다.</div>
+  <div class="step"><h3><span>검토표 요약 (전기안전공사 검토 양식)</span></h3><div class="b" id="chk2"></div></div>
+  <div id="steps"></div>
+</section>
+
+<!-- ④ 기준·용어 -->
+<section id="t-ref" class="tab ref">
+  <div class="card" id="refbody"></div>
+</section>
+
+</main>
+
+<script>
+/* ================= 기준 자료 ================= */
+const SIZES=[2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+// 공사방법 E(공기중·케이블트레이), 가교폴리에틸렌 절연, 구리, 주위 30℃ (KS C IEC 60364-5-52 표 기준 근사)
+// 공사방법별 허용전류 (가교폴리에틸렌 구리, 주위 30℃)
+// 3선 통전(3상) 10sq 이상은 회사 기준표 값, 그 밖은 KS C IEC 60364-5-52 근사
+const AMPT={
+ B1:{3:{2.5:28,4:37,6:48,10:66,16:88,25:117,35:144,50:175,70:222,95:269,120:312,150:342,185:384,240:450,300:514},
+     2:{2.5:31,4:42,6:54,10:75,16:100,25:133,35:164,50:198,70:253,95:306,120:354,150:393,185:449,240:528,300:603}},
+ C: {3:{2.5:30,4:40,6:52,10:71,16:96,25:119,35:147,50:179,70:229,95:278,120:322,150:371,185:424,240:500,300:576},
+     2:{2.5:33,4:45,6:58,10:80,16:107,25:138,35:171,50:209,70:269,95:328,120:382,150:441,185:506,240:599,300:693}},
+ D1:{3:{2.5:28,4:36,6:44,10:58,16:75,25:96,35:115,50:135,70:167,95:197,120:223,150:251,185:281,240:324,300:365},
+     2:{2.5:33,4:43,6:53,10:71,16:91,25:116,35:139,50:164,70:203,95:239,120:271,150:306,185:343,240:395,300:446}},
+ F: {3:{2.5:32,4:42,6:54,10:75,16:100,25:141,35:176,50:216,70:279,95:342,120:400,150:464,185:533,240:634,300:736},
+     2:{2.5:36,4:49,6:63,10:86,16:115,25:161,35:200,50:242,70:310,95:377,120:437,150:504,185:575,240:679,300:783}},
+};
+const RED={B1:[1,0.8,0.7,0.65],C:[1,0.85,0.79,0.75],D1:[1,0.8,0.7,0.65],F:[1,0.87,0.82,0.8]}; // 복수회로 감소계수
+const MN={B1:'덕트·전선관(B1)',C:'노출 벽면(C)',D1:'지중 관로(D1)',F:'사다리 트레이(F)'};
+const MOPT=[['B1','덕트·전선관 (B1)'],['C','노출 벽면 (C)'],['D1','지중 관로 (D1)'],['F','사다리 트레이 (F)']];
+// 한전 계량기 CT비 (회사 기준표)
+const CTT=[[17,'40'],[23,'40'],[59,'120'],[71,'120'],[89,'150/5'],[118,'200/5'],[148,'250/5'],[178,'300/5'],[237,'400/5'],[297,'500/5'],[499,'1000/5']];
+const CTSTD=[1000,1200,1500,2000,2500,3000,4000,5000];
+const ctOf=kw=>{for(const [k,c] of CTT) if(kw<=k+1e-9) return c; const I=kw*1000/(Math.sqrt(3)*380)*1.3; const p=CTSTD.find(a=>a>=I); return p?p+'/5':'한전 협의';};
+// 도체저항(20℃, Ω/km)
+const R20={2.5:7.41,4:4.61,6:3.08,10:1.83,16:1.15,25:0.727,35:0.524,50:0.387,70:0.268,95:0.193,120:0.153,150:0.124,185:0.0991,240:0.0754,300:0.0601};
+const XKM=0.08; // 케이블 리액턴스 Ω/km (근사)
+const AT=[15,20,30,40,50,60,75,100,125,150,175,200,225,250,300,350,400,500,600,630,700,800,1000,1200];
+const AF=[50,125,250,400,630,800,1000,1250];
+const AF_ELB=[30,50,125,250];
+const FUSE=[10,12,15,16,20,25,30,32,40];
+const ACBAT=[630,800,1000,1250,1600,2000,2500,3200,4000];
+const ACBKA=[50,65,85,100];
+const KA=[2.5,5,7.5,10,14,18,25,35,50,65,85];
+const LV_DEF={kva:300,z:4}; // 저압 연계 변압기 기본값
+
+/* ================= 입력 항목 ================= */
+const FORM=[
+ {g:'현장',f:[
+  {id:'s_name',l:'현장명',t:'text',ph:'예: ○○공장 지붕 태양광'},
+  {id:'s_type',l:'모듈 설치 형태',t:'sel',o:[['','선택 안 함'],['flat','평지붕(평슬라브)'],['slope','경사지붕'],['wall','벽면형'],['canopy','주차장(캐노피)'],['ground','지상형'],['etc','기타']]},
+  {id:'s_tmin',l:'설계기준온도',u:'℃',ph:'비우면 -15℃로 가정'},
+ ]},
+ {g:'모듈',f:[
+  {id:'m_model',l:'모델명',t:'text',ph:'예: ○○ 590W'},
+  {id:'m_pmax',l:'최대출력',u:'W',ph:'예: 590'},
+  {id:'m_voc',l:'개방전압',u:'V',ph:'예: 52.6'},
+  {id:'m_isc',l:'단락전류',u:'A',ph:'예: 14.1'},
+  {id:'m_vmp',l:'최대출력 전압',u:'V',ph:'예: 44.0'},
+  {id:'m_imp',l:'최대출력 전류',u:'A',ph:'예: 13.41'},
+  {id:'m_tvoc',l:'개방전압 온도계수',u:'%/℃',ph:'비우면 -0.30으로 가정'},
+  {id:'m_ocpr',l:'최대 직렬 퓨즈 정격',u:'A',ph:'모듈 사양서 (예: 30)'},
+ ]},
+ {g:'직병렬 구성 (인버터 1대 기준)',f:[
+  {id:'a_series',l:'묶음1 직렬 수',u:'장',ph:'스트링 1줄의 모듈 수'},
+  {id:'a_parallel',l:'묶음1 병렬 수',u:'줄',ph:'이 직렬 수로 된 스트링 줄 수'},
+  {id:'a_series2',l:'묶음2 직렬 수',u:'장',ph:'없으면 비움'},
+  {id:'a_parallel2',l:'묶음2 병렬 수',u:'줄',ph:'없으면 비움'},
+  {id:'a_series3',l:'묶음3 직렬 수',u:'장',ph:'없으면 비움'},
+  {id:'a_parallel3',l:'묶음3 병렬 수',u:'줄',ph:'없으면 비움'},
+  {id:'s_cb',l:'접속반',t:'sel',o:[['auto','자동 판단'],['use','사용'],['none','미사용(인버터 직결)']]},
+ ]},
+ {g:'인버터 (모두 같은 기종 기준)',f:[
+  {id:'i_model',l:'모델명',t:'text',ph:'예: ○○ 50kW'},
+  {id:'i_kw',l:'정격출력',u:'kW',ph:'예: 50'},
+  {id:'i_count',l:'대수',u:'대',ph:'예: 2'},
+  {id:'i_phase',l:'출력 방식',t:'sel',o:[['3','3상 380V'],['1','단상 220V']]},
+  {id:'i_vmax',l:'최대 입력전압',u:'V',ph:'예: 1100'},
+  {id:'i_mppt_min',l:'최대출력추종 최저전압',u:'V',ph:'예: 180'},
+  {id:'i_mppt_max',l:'최대출력추종 최고전압',u:'V',ph:'예: 1000'},
+  {id:'i_str_in',l:'스트링 입력 단자 수',u:'개',ph:'예: 8'},
+  {id:'i_fuse',l:'내장 직류 퓨즈 정격',u:'A',ph:'인버터 직결일 때 (예: 25)'},
+  {id:'i_iac',l:'정격 출력전류',u:'A',ph:'비우면 출력으로 계산'},
+ ]},
+ {g:'계통 연계',f:[
+  {id:'g_type',l:'연계 방식',t:'sel',o:[['lv','저압 연계 (380V)'],['hv','특고압 연계 (22.9kV)']]},
+  {id:'t_kva',l:'변압기 용량',u:'kVA',ph:''},
+  {id:'t_z',l:'변압기 %임피던스',u:'%',ph:''},
+  {id:'g_mva',l:'한전 계통 단락용량',u:'MVA',ph:'비우면 무한대(가장 크게) 가정'},
+ ]},
+ {g:'케이블 길이 (편도)',f:[
+  {id:'L1',l:'모듈 → 접속반',u:'m',ph:'접속반 없으면 모듈 → 인버터'},
+  {id:'L2',l:'접속반 → 인버터',u:'m',ph:'접속반 쓸 때만'},
+  {id:'L3',l:'인버터 → 집합반',u:'m',ph:''},
+  {id:'L4',l:'집합반 → 연계점',u:'m',ph:'특고압이면 집합반 → 변압기'},
+  {id:'L5',l:'집합반 → 소내 분전반',u:'m',ph:''},
+ ]},
+ {g:'소내 전원',f:[
+  {id:'h_kw',l:'소내 부하 합계',u:'kW',ph:'예: 3 (없으면 비움)'},
+  {id:'h_desc',l:'부하 내용',t:'text',ph:'예: 감시장치, 조명, 콘센트'},
+ ]},
+ {g:'직접 지정 (비우면 계산값)',f:[
+  {id:'o_inv_at',l:'인버터 차단기 정격',u:'AT',ph:'비우면 계산'},
+  {id:'o_main_at',l:'주 차단기 정격',u:'AT',ph:'비우면 계산 (인버터 1대면 위와 같음)'},
+  {id:'o_pe',l:'보호도체(접지선) 굵기',u:'sq',ph:'비우면 기준표로 계산'},
+  {id:'o_cab_str',t:'text',l:'스트링 케이블',u:'sq',ph:'비우면 추천 (예: 6)'},
+  {id:'o_cab_dc',t:'text',l:'접속반 → 인버터 케이블',u:'sq',ph:'예: 16*2 (16sq 2회로)'},
+  {id:'o_cab_inv',t:'text',l:'인버터 → 분전반 케이블',u:'sq',ph:'비우면 추천'},
+  {id:'o_cab_main',t:'text',l:'분전반 → 연계점 케이블',u:'sq',ph:'예: 120*2'},
+  {id:'o_cab_house',t:'text',l:'소내 케이블',u:'sq',ph:'비우면 추천'},
+ ]},
+ {g:'케이블 포설 방법 (구간별)',f:[
+  {id:'c_m_dc',l:'직류 (모듈 → 인버터)',t:'sel',o:MOPT,d:'B1'},
+  {id:'c_m_inv',l:'인버터 → 분전반',t:'sel',o:MOPT,d:'B1'},
+  {id:'c_m_main',l:'분전반 → 연계점 (인입)',t:'sel',o:MOPT,d:'B1'},
+  {id:'c_m_house',l:'소내 전원',t:'sel',o:MOPT,d:'B1'},
+  {id:'c_circ',l:'같이 까는 회로 수',t:'sel',o:[['1','1회로'],['2','2회로 (감소계수 적용)'],['3','3회로'],['4','4회로 이상']],d:'1'},
+ ]},
+ {g:'기준값 (보통은 그대로 두세요)',crit:true,f:[
+  {id:'c_capbase',l:'차단기 기준 용량',t:'sel',o:[['mod','모듈 용량 (회사 기준표 방식)'],['inv','인버터 정격출력']],d:'mod'},
+  {id:'c_mfac',l:'교류 여유율',u:'배',d:'1.15'},
+  {id:'c_acbkw',l:'ACB반으로 바꾸는 발전용량',u:'kW',d:'300'},
+  {id:'c_mf',l:'직류 여유율',u:'배',d:'1.25'},
+  {id:'c_gt',l:'케이블 허용전류 조건',t:'sel',o:[['gt','차단기 정격보다 클 것 (회사 기준표)'],['ge','차단기 정격 이상 (전기설비기술기준)']],d:'gt'},
+  {id:'c_vdmode',l:'전압강하 허용 기준',t:'sel',o:[['guide','지침 길이별 (60m 3%·120m 5%·200m 6%·초과 7%)'],['fixed','직접 입력']],d:'guide'},
+  {id:'c_vd',l:'허용 전압강하 (직접)',u:'%',d:'3'},
+  {id:'c_kamain',l:'주·인버터 차단기 최소 차단용량',u:'kA',d:''},
+  {id:'c_kasub',l:'소내·서지 차단기 최소 차단용량',u:'kA',d:''},
+  {id:'c_spdka',l:'서지보호기 방전용량',u:'kA',d:'40'},
+  {id:'c_spdat',l:'서지보호기 전용 차단기',u:'AT',d:'30'},
+  {id:'c_rg',l:'접지저항 기준',u:'Ω',d:'100'},
+  {id:'c_kt',l:'온도 보정계수',u:'',d:'1.0'},
+  {id:'c_dcmin',l:'직류 케이블 최소 굵기',u:'sq',d:'4'},
+  {id:'c_acmin',l:'교류 케이블 최소 굵기',u:'sq',d:'2.5'},
+  {id:'c_xr',l:'변압기 리액턴스/저항 비',u:'',d:'4'},
+  {id:'c_inv',l:'인버터 단락전류 기여',u:'배',d:'1.2'},
+  {id:'c_pf',l:'소내 부하 역률',u:'',d:'0.9'},
+ ]},
+];
+const HINTS={
+ o_cab_house:'④ 계산 과정의 후보 표에서 "이걸로"를 누르면 여기에 자동으로 들어갑니다. "굵기*회로 수"로 적습니다.',
+ c_circ:'케이블 여러 회로를 한 덕트·트레이에 같이 넣으면 허용전류가 줄어듭니다 (예: 덕트 2회로 0.8배).',
+ c_capbase:'회사 기준표는 모듈 용량(장수 × 출력)으로 정격전류를 구합니다. 인버터 사양서 출력전류를 입력하면 그 값이 우선입니다.',
+ c_mfac:'회사 기준표 최소 안전율 1.15배. 감리 쪽 기준이 다르면 바꾸세요.',
+ c_kamain:'비우면 계산한 단락전류로만 고릅니다. 감리 관례(예: 25kA)로 맞추고 싶을 때만 적으세요.',
+ c_dcmin:'기준으로 정해진 값은 아닙니다. 모듈에 달려 나오는 케이블과 커넥터가 보통 4sq라 그보다 가늘게 고르지 않게 막아 둔 값입니다.',
+ c_acmin:'전기설비기술기준의 저압 구리선 최소 굵기 2.5sq. 허용전류·전압강하로 고르면 보통 이보다 굵게 나옵니다.',
+ s_type:'지금은 도면 설비 개요에 표시만 하고, 계산에는 쓰지 않습니다.',
+ s_tmin:'기상자료개방포털에서 현장 지역 최근 20년 최저기온을 찾아 5℃ 단위로 내려 적습니다. 예) 대구 -14.2℃ → -15℃',
+ m_ocpr:'사양서의 "Maximum series fuse rating". 직류 퓨즈는 이 값보다 크면 안 됩니다.',
+ i_fuse:'접속반 없이 인버터에 바로 꽂을 때, 인버터 안에 든 스트링 퓨즈 정격. 사양서에 있습니다.',
+ o_main_at:'감리 쪽에서 정해 준 차단기 크기가 있으면 여기에 적으세요. 케이블은 이 정격에 맞춰 다시 고릅니다.',
+ c_mf:'직류(모듈 단락전류)에 곱하는 값. 보통 1.25',
+ a_parallel:'직렬 수가 모두 같으면 묶음1만 적으면 됩니다. 예) 17장짜리 2줄 → 직렬 17, 병렬 2',
+ a_parallel3:'직렬 수가 다른 스트링이 섞일 때만 묶음2·3을 적습니다. 직렬 수가 다르면 인버터의 서로 다른 최대출력추종 입력에 연결해야 합니다.',
+ t_kva:'저압: 비우면 기본값 300kVA (한전 측 변압기를 모를 때 쓰는 일반값)',
+ t_z:'저압: 비우면 기본값 4%',
+ g_mva:'모르면 비워 두세요. 비우면 단락전류가 가장 크게(안전하게) 나옵니다.',
+ s_cb:'자동: 병렬 수가 스트링 입력 단자 수보다 많으면 접속반 사용 (단자 수 모르면 3병렬 이상일 때 사용)',
+ c_kt:'주위 온도가 30℃보다 높으면 1보다 작게 (예: 40℃ → 0.91)',
+};
+const TEXT_IDS=['s_name','m_model','i_model','h_desc'];
+const SEL_IDS=[];
+
+/* ================= 숫자 도구 ================= */
+const f1=(x,d=1)=>(x===null||x===undefined||isNaN(x))?'—':Number(x).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f0=x=>f1(x,0);
+const sz=s=>(s===2.5?'2.5':String(s));
+const pick=(list,x)=>{for(const a of list) if(a>=x-1e-9) return a; return null;};
+const afOf=(at,elb)=>pick(elb?AF_ELB:AF,at);
+const SQ3=Math.sqrt(3);
+
+/* ================= 계산 ================= */
+function calc(v){
+  const c=critOf(v);
+  const need=[['m_pmax','모듈 최대출력'],['m_voc','모듈 개방전압'],['m_isc','모듈 단락전류'],['m_vmp','모듈 최대출력 전압'],
+    ['m_imp','모듈 최대출력 전류'],['a_series','직렬 수'],['a_parallel','병렬 수'],['i_kw','인버터 정격출력'],['i_count','인버터 대수']];
+  const hv=v.g_type==='hv';
+  if(hv){need.push(['t_kva','변압기 용량 (특고압은 직접 입력)'],['t_z','변압기 %임피던스 (특고압은 직접 입력)']);}
+  const missing=need.filter(([k])=>!(num(v[k])>0)).map(a=>a[1]);
+  [2,3].forEach(k=>{const a=num(v['a_series'+k])>0,b=num(v['a_parallel'+k])>0;
+    if(a&&!b)missing.push(`묶음${k} 병렬 수`); if(b&&!a)missing.push(`묶음${k} 직렬 수`);});
+  if(missing.length) return {missing};
+
+  const S=[]; const asm=[]; // 단계, 가정
+  const n=num(v.i_count);
+  const G=[];
+  for(let k=1;k<=3;k++){const gN=num(v['a_series'+(k>1?k:'')]),gP=num(v['a_parallel'+(k>1?k:'')]);if(gN>0&&gP>0)G.push({k,N:gN,P:gP});}
+  const multi=G.length>1;
+  const hd=g=>multi?`<div class="why" style="margin-top:8px"><b>■ 묶음${g.k} (${g.N}직렬 × ${g.P}병렬)</b></div>`:'';
+  const Pm=num(v.m_pmax),Voc=num(v.m_voc),Isc=num(v.m_isc),Vmp=num(v.m_vmp),Imp=num(v.m_imp);
+  let tmin=num(v.s_tmin); if(isNaN(tmin)){tmin=-15;asm.push('설계기준온도 -15℃');}
+  let tc=num(v.m_tvoc); if(isNaN(tc)){tc=-0.3;asm.push('개방전압 온도계수 -0.30 %/℃');}
+  const ikw=num(v.i_kw);
+  const ph3=(v.i_phase||'3')==='3';
+
+  // 1. 용량
+  const Ptot=G.reduce((x,g)=>x+g.P,0);
+  const modInv=G.reduce((x,g)=>x+g.N*g.P,0), modAll=modInv*n, kwpInv=modInv*Pm/1000, kwp=modAll*Pm/1000, kwInv=ikw*n;
+  const ratio=kwp/kwInv*100;
+  S.push({t:'1. 설비 용량과 인버터 비율',ok:ratio<=105?true:'w',b:[
+    G.map(g=>F(`${multi?'묶음'+g.k+' ':''}모듈 = 직렬 ${g.N} × 병렬 ${g.P} = ${g.N*g.P}장`)),
+    multi?F(`인버터 1대당 모듈 = ${G.map(g=>g.N*g.P).join(' + ')} = ${modInv}장 (스트링 ${Ptot}줄)`):'',
+    F(`전체 모듈 = ${modInv}장 × 인버터 ${n}대 = ${modAll}장`),
+    F(`모듈 용량 = ${modAll}장 × ${Pm}W ÷ 1000 = ${f1(kwp,2)} kWp`),
+    F(`인버터 용량 = ${ikw}kW × ${n}대 = ${f1(kwInv,1)} kW`),
+    F(`비율 = ${f1(kwp,2)} ÷ ${f1(kwInv,1)} × 100 = ${f1(ratio,1)} %`),
+    W(`모듈 용량이 인버터 용량의 105% 이내인지 봅니다. ${ratio<=105?'105% 이내라 적합합니다.':'105%를 넘습니다. 직병렬 구성을 다시 보세요.'}`)
+  ]});
+
+  // 2. 전압 (묶음별)
+  const kT=1+tc/100*(tmin-25);
+  const vmax=num(v.i_vmax),mpL=num(v.i_mppt_min),mpH=num(v.i_mppt_max);
+  const vL=[F(`온도 보정 = 1 + (${tc} ÷ 100) × (${tmin} − 25) = ${f1(kT,4)}`),
+    W('추우면 전압이 올라갑니다. 개방전압 온도계수가 음수라서 기온이 25℃보다 낮을수록 보정값이 1보다 커집니다.')];
+  let vBad=false,vNull=false;
+  G.forEach(g=>{
+    g.vocMax=g.N*Voc*kT; g.vmp25=g.N*Vmp; g.vmpCold=g.vmp25*kT; g.vmpHot=g.vmp25*(1+tc/100*(70-25));
+    g.vOk=isNaN(vmax)?null:g.vocMax<=vmax;
+    g.mpOk=(isNaN(mpL)||isNaN(mpH))?null:(g.vmpHot>=mpL&&g.vmpCold<=mpH);
+    if(g.vOk===false||g.mpOk===false)vBad=true; if(g.vOk===null)vNull=true;
+    vL.push(hd(g),
+      F(`최저기온 개방전압 = ${g.N}장 × ${Voc}V × ${f1(kT,4)} = ${f1(g.vocMax,1)} V`),
+      isNaN(vmax)?W('인버터 최대 입력전압을 적으면 넘는지 확인합니다.'):
+        W(`인버터 최대 입력전압 ${vmax}V와 비교 → ${g.vOk?'<span class="ok">이내 (적합)</span>':'<span class="ng">초과 (직렬 수를 줄여야 함)</span>'}`),
+      F(`동작 전압(25℃) = ${g.N} × ${Vmp} = ${f1(g.vmp25,1)} V`),
+      F(`동작 전압(최저기온) ≈ ${g.N} × ${Vmp} × ${f1(kT,4)} = ${f1(g.vmpCold,1)} V`),
+      F(`동작 전압(셀 70℃) ≈ ${g.N} × ${Vmp} × (1 + ${tc}/100 × 45) = ${f1(g.vmpHot,1)} V`),
+      (isNaN(mpL)||isNaN(mpH))?W('최대출력추종 전압 범위를 적으면 동작 전압이 범위 안에 드는지 확인합니다.'):
+        W(`최대출력추종 범위 ${mpL}~${mpH}V 와 비교 → ${g.mpOk?'<span class="ok">범위 안 (적합)</span>':'<span class="ng">범위 밖 (직렬 수 확인)</span>'}`));
+  });
+  vL.push(W('동작 전압은 개방전압 온도계수로 근사한 값입니다. 정확히는 최대출력 온도계수를 씁니다.'));
+  if(multi) vL.push(W('<b>직렬 수가 다른 묶음은 전압이 달라서 한 입력에 같이 묶으면 안 됩니다.</b> 묶음마다 인버터의 서로 다른 최대출력추종 입력에 연결하세요.'));
+  const vocMax=Math.max(...G.map(g=>g.vocMax)), vmp25=Math.min(...G.map(g=>g.vmp25));
+  S.push({t:'2. 스트링 전압 확인'+(multi?' (묶음별)':''),ok:vBad?false:(vNull?'w':true),b:vL});
+
+  // 3. 접속반 판단
+  let useCB, cbWhy;
+  const sin=num(v.i_str_in);
+  if(v.s_cb==='use'){useCB=true;cbWhy='직접 "사용"으로 정했습니다.';}
+  else if(v.s_cb==='none'){useCB=false;cbWhy='직접 "미사용"으로 정했습니다.';}
+  else if(!isNaN(sin)){useCB=Ptot>sin;cbWhy=`스트링 ${Ptot}줄 ${useCB?'>':'≤'} 인버터 입력 단자 ${sin}개 → ${useCB?'단자가 모자라 접속반 사용':'단자에 바로 연결 가능, 접속반 미사용'}`;}
+  else {useCB=Ptot>=3;cbWhy=`입력 단자 수를 몰라 스트링 줄 수로 판단: ${Ptot}줄 → ${useCB?'3줄 이상이라 접속반 사용':'2줄 이하라 미사용'}`;}
+
+  const res={S,asm,c,hv,ph3,G,multi,Ptot,tmin,tc,kT,Voc,Isc,Imp,vmax,n,modInv,modAll,kwp,kwpInv,kwInv,ikw,ratio,vocMax,vmp25,useCB,v};
+
+  // 4. 스트링 케이블 + 퓨즈 (묶음별 → 가장 굵은 것으로 통일)
+  const L1=num(v.L1),L2=num(v.L2),L3=num(v.L3),L4=num(v.L4),L5=num(v.L5);
+  const lo=1.5*Isc, hi=2.4*Isc, ocpr=num(v.m_ocpr), iF=num(v.i_fuse);
+  const hiLim=ocpr>0?Math.min(hi,ocpr):hi;
+  let fuse=null, fuseSrc='';
+  if(useCB){fuse=FUSE.find(x=>x>lo+1e-9&&x<=hiLim+1e-9)||null;fuseSrc='접속반';}
+  else if(iF>0){fuse=iF;fuseSrc='인버터 내장';}
+  const f1ok=fuse===null?null:(fuse>lo&&fuse<hi), f2ok=(fuse===null||!(ocpr>0))?null:fuse<=ocpr;
+  const strReq=Math.max(c.mf*Isc, fuse||0);
+  G.forEach(g=>{g.cStr=selCable(c,{key:'str',m:c.mdc,Ib:Imp,Ireq:strReq,L:L1,V:g.vmp25,k:35.6,loaded:2,min:c.dcmin});});
+  const cStr=biggest(G.map(g=>g.cStr));
+  const dcV=vocMax<=1000?1000:1500;
+  Object.assign(res,{fuse,fuseSrc,lo,hi,ocpr,f1ok,f2ok,dcV,cStr,strReq});
+  S.push({t:'3. 직류 퓨즈와 스트링 케이블 (모듈 → '+(useCB?'접속반':'인버터')+')',ok:cStr.ok&&f1ok!==false&&f2ok!==false,b:[
+    W('접속반: '+cbWhy),
+    W('<b>직류 퓨즈 기준 (KS C IEC 62548, 전기안전공사 검토 기준)</b>'),
+    F(`① 1.5 × 단락전류 < 퓨즈 정격 < 2.4 × 단락전류\n   1.5 × ${Isc} = ${f1(lo,3)} A  <  퓨즈  <  2.4 × ${Isc} = ${f1(hi,3)} A`),
+    W('하한 1.5배: 햇빛이 강하거나 추울 때 정상 전류에도 퓨즈가 끊어지지 않게 하는 값입니다. 상한 2.4배: 다른 스트링에서 거꾸로 흘러드는 전류(역전류)를 모듈이 견딜 수 있는 범위 안에서 끊기 위한 값입니다.'),
+    F(`② 퓨즈 정격 ≤ 모듈 최대 직렬 퓨즈 정격 ${ocpr>0?ocpr+' A':'(사양 입력 안 함)'}`),
+    W('모듈 사양서의 "최대 직렬 퓨즈 정격"은 그 모듈이 견딜 수 있는 역전류 한계입니다. 이보다 큰 퓨즈를 쓰면 사고 때 퓨즈보다 모듈이 먼저 탑니다.'),
+    W('③ 퓨즈 정격이 맞는지 제조사 공문 또는 시험성적서로 확인합니다. (서류 확인 항목이라 계산으로는 판단하지 않습니다.)'),
+    useCB?F(`→ 접속반 퓨즈: ①과 ②를 모두 만족하는 표준값 중 가장 작은 것 = ${fuse??'없음'} A${fuse===null?'  (범위 안에 표준 퓨즈가 없습니다. 모듈·인버터를 다시 확인하세요)':''}`)
+      :(fuse?F(`→ 인버터 내장 퓨즈 ${fuse} A : ① ${f1ok?'만족':'불만족'}${f2ok===null?'':', ② '+(f2ok?'만족':'불만족')}`):W('인버터 직결이라 접속반 퓨즈는 없습니다. 인버터 내장 퓨즈 정격을 적으면 ①·② 기준으로 확인합니다. 한 입력에 스트링이 3줄 이상 병렬로 붙으면 퓨즈가 꼭 필요합니다.')),
+    F(`④ 퓨즈·차단기 정격전압 ≥ 최고 개방전압 ${f1(vocMax,1)} V → 직류 ${dcV}V용`),
+    W('<b>직류 케이블 기준</b>: 케이블 허용전류 ≥ 직류 퓨즈 정격 (퓨즈가 없으면 단락전류 × 직류 여유율). 허용전류는 공사방법(덕트·전선관 B1 등)에 따라 달라집니다.'),
+    F(`케이블이 견뎌야 할 전류 = ${fuse?`max(단락전류 × ${c.mf}, 퓨즈 ${fuse}A) = max(${f1(c.mf*Isc,2)}, ${fuse})`:`단락전류 × ${c.mf} = ${Isc} × ${c.mf}`} = ${f1(strReq,2)} A`),
+    W('직류 회로는 단락이 나도 전류가 단락전류 이상으로 크게 오르지 않습니다. 그래서 단락전류에 여유율을 곱한 값을 기준으로 케이블을 고릅니다.'),
+    G.map(g=>[hd(g),vdF(g.cStr,'직류 2선',35.6,L1,Imp,g.vmp25),tryList(g.cStr)]),
+    multi&&cStr.ok?W(`묶음마다 고른 굵기 중 가장 굵은 <b>${sz(cStr.s)}㎟</b>로 통일합니다. 같은 전류라도 직렬 수가 적은 묶음은 전압이 낮아 전압강하율이 조금 더 큽니다.`):'',
+  ]});
+
+  // 5. 접속반 → 인버터 (묶음별 출력)
+  if(useCB){
+    const bl=[];
+    if(multi) bl.push(W('접속반 안에서도 묶음끼리는 합치지 않고, 묶음마다 따로 직류 차단기를 거쳐 인버터의 다른 입력으로 보냅니다.'));
+    G.forEach(g=>{
+      const Ib=g.P*Imp, des=c.mf*g.P*Isc, In=pick(AT,des);
+      g.dcIn=In; g.cDc=selCable(c,{key:'dc',m:c.mdc,Ib,Ireq:Math.max(des,In),L:L2,V:g.vmp25,k:35.6,loaded:2,min:c.dcmin});
+      bl.push(hd(g),
+        F(`동작 전류 = 병렬 ${g.P} × ${Imp}A = ${f1(Ib,2)} A`),
+        F(`차단기 기준 전류 = 병렬 ${g.P} × 단락전류 ${Isc}A × ${c.mf} = ${f1(des,2)} A → 표준 정격 ${In} A (직류 ${dcV}V용)`),
+        F(`케이블 허용전류 ≥ 차단기 정격 ${In} A`),
+        vdF(g.cDc,'직류 2선',35.6,L2,Ib,g.vmp25), tryList(g.cDc));
+    });
+    bl.splice(multi?1:0,0,W('차단기 정격은 계산값보다 큰 표준값 중 가장 작은 것을 고릅니다. 케이블은 차단기 정격보다 많이 흘려도 견뎌야 과전류 때 케이블보다 차단기가 먼저 끊어집니다. (동작전류 ≤ 차단기 정격 ≤ 케이블 허용전류)'));
+    res.cDc=biggest(G.map(g=>g.cDc)); res.dcIn=Math.max(...G.map(g=>g.dcIn||0));
+    S.push({t:'4. 접속반 출력 직류 차단기와 케이블 (접속반 → 인버터)',ok:G.every(g=>g.cDc.ok),b:bl});
+  }
+
+  // 6. 인버터 출력
+  let Iac=num(v.i_iac), IacWhy;
+  const useMod=c.capbase==='mod', baseKw=useMod?kwpInv:ikw, baseNm=useMod?'모듈 용량':'인버터 정격';
+  if(Iac>0) IacWhy=F(`정격 출력전류 = 사양 입력값 ${Iac} A`);
+  else { Iac=ph3?baseKw*1000/(SQ3*380):baseKw*1000/220;
+    IacWhy=F(ph3?`정격전류 = ${baseNm} ${f1(baseKw,2)}kW × 1000 ÷ (√3 × 380V) = ${f1(Iac,1)} A`:`정격전류 = ${baseNm} ${f1(baseKw,2)}kW × 1000 ÷ 220V = ${f1(Iac,1)} A`);}
+  res.baseKw=baseKw*n; res.baseNm=baseNm;
+  const oInv=num(v.o_inv_at), oMain=num(v.o_main_at);
+  const acDes=c.mfac*Iac, acIn=oInv>0?oInv:pick(AT,acDes);
+  const Vac=ph3?380:220;
+  const cAc=selCable(c,{key:'inv',m:c.minv,Ib:Iac,Ireq:Math.max(acDes,acIn),L:L3,V:Vac,k:ph3?30.8:35.6,loaded:ph3?3:2,min:c.acmin});
+  res.Iac=Iac;res.acIn=acIn;res.cAc=cAc;
+  S.push({t:'5. 인버터 출력 차단기와 케이블 (인버터 → 집합반)',ok:cAc.ok,b:[
+    IacWhy,
+    W(useMod?'회사 기준표처럼 모듈 용량으로 전류를 구했습니다. 모듈 용량이 인버터보다 조금 크면 차단기도 조금 여유 있게 나옵니다. 역률은 1로 봅니다.':'인버터 정격출력으로 전류를 구했습니다. 역률은 1로 봅니다.'),
+    W('인버터 사양서에 최대 출력전류가 있으면 사양 입력의 "정격 출력전류" 칸에 적으세요. 그 값이 우선입니다.'),
+    F(`차단기 기준 = ${f1(Iac,1)} × 교류 여유율 ${c.mfac} = ${f1(acDes,1)} A → ${oInv>0?'직접 지정 '+acIn+' A':'표준 정격 '+acIn+' A'}, 프레임 ${afOf(acIn)} AF (4극)`),
+    oInv>0?W(oInv<acDes?'<span class="ng">직접 지정한 정격이 계산 기준보다 작습니다.</span>':'직접 지정한 정격을 썼습니다. 케이블은 이 정격 이상을 견디는 굵기로 고릅니다.'):'',
+    vdF(cAc,ph3?'3상 3선':'단상 2선',ph3?30.8:35.6,L3,Iac,Vac),
+    tryList(cAc),
+  ]});
+
+  // 7. 집합반 메인
+  let Itot, totWhy, sys3=true;
+  if(ph3){Itot=n*Iac;totWhy=F(`합계 전류 = ${f1(Iac,1)} A × ${n}대 = ${f1(Itot,1)} A`);}
+  else if(n===1){Itot=Iac;sys3=false;totWhy=F(`단상 인버터 1대라 합계 전류 = ${f1(Iac,1)} A`);}
+  else {Itot=res.baseKw*1000/(SQ3*380);totWhy=F(`단상 인버터를 3상에 고르게 나눈다고 보고 = ${f1(res.baseKw,1)}kW × 1000 ÷ (√3 × 380) = ${f1(Itot,1)} A`);}
+  const acb=!hv&&res.baseKw>=c.acbkw; res.acb=acb;
+  const mDes=c.mfac*Itot, mIn=oMain>0?oMain:(acb?pick(ACBAT,mDes):((n===1&&oInv>0)?acIn:pick(AT,mDes)));
+  const sV=sys3?380:220;
+  const cMain=selCable(c,{key:'main',m:c.mmain,Ib:Itot,Ireq:Math.max(mDes,mIn||0),L:L4,V:sV,k:sys3?30.8:35.6,loaded:sys3?3:2,min:c.acmin});
+  res.Itot=Itot;res.mIn=mIn;res.cMain=cMain;res.sys3=sys3;res.ct=ctOf(res.baseKw);
+  S.push({t:'6. 집합반 주 차단기와 케이블 (집합반 → '+(hv?'변압기':'연계점')+')',ok:cMain.ok&&mIn!==null,b:[
+    totWhy,
+    acb?F(`주 차단기(ACB) 기준 = ${f1(Itot,1)} × 교류 여유율 ${c.mfac} = ${f1(mDes,1)} A → ${oMain>0?'직접 지정 ':'ACB 표준 정격 '}${mIn??'범위 초과'} A (4극, 690V)`)
+       :F(`주 차단기 기준 = ${f1(Itot,1)} × 교류 여유율 ${c.mfac} = ${f1(mDes,1)} A → ${oMain>0?'직접 지정 ':'표준 정격 '}${mIn??'범위 초과'} A, 프레임 ${mIn?afOf(mIn):'—'} AF (4극)`),
+    acb?W(`발전용량 ${f1(res.baseKw,1)}kW가 ${c.acbkw}kW 이상이라 주 차단기를 <b>기중차단기(ACB)</b>로 하고, 분전반을 <b>ACB반</b>으로 꾸밉니다. ACB 표준 정격: ${ACBAT.join('·')}A. 자세한 구성은 맨 아래 "10. ACB반" 단계에 있습니다.`):'',
+    n===1?W('인버터가 1대면 주 차단기와 인버터 차단기는 같은 크기입니다. 감리 제출용 그림에서는 하나로 그립니다.'):'',
+    (!hv&&res.baseKw>=150)?W('<span class="wa">150kW 이상은 지중 인입이 원칙입니다. 한전과 사전 협의하면 가공 인입 후 트레이도 가능하며, 이때 펜스를 설치해야 합니다.</span>'):'',
+
+    W(`한전 계량기 CT비 (회사 기준표): 발전용량 ${f1(res.baseKw,1)}kW → <b>${ctOf(res.baseKw)}</b>`),
+    vdF(cMain,sys3?'3상 3선':'단상 2선',sys3?30.8:35.6,L4,Itot,sV),
+    tryList(cMain),
+  ]});
+
+  // 8. 소내 전원
+  const hkw=num(v.h_kw);
+  if(hkw>0){
+    const Ih=hkw*1000/(220*c.pf), hDes=Math.max(c.mfac*Ih,20), hIn=pick(AT,hDes), hMccb=Math.max(30,pick(AT,hIn+0.1));
+    const cH=selCable(c,{key:'house',m:c.mhouse,Ib:Ih,Ireq:Math.max(hDes,hIn),L:L5,V:220,k:35.6,loaded:2,min:2.5});
+    res.hkw=hkw;res.Ih=Ih;res.hIn=hIn;res.hMccb=hMccb;res.cH=cH;
+    S.push({t:'7. 소내 전원 (집합반 → 소내 분전반)',ok:cH.ok,b:[
+      W('소내 전원은 감시장치·조명·콘센트처럼 발전소 안에서 쓰는 전기입니다. 집합반의 한 상과 중성선에서 단상 220V로 뽑는다고 보고 계산합니다.'),
+      F(`부하 전류 = ${hkw}kW × 1000 ÷ (220V × 역률 ${c.pf}) = ${f1(Ih,1)} A`),
+      F(`누전차단기 기준 = max(${f1(Ih,1)} × ${c.mfac}, 최소 20A) = ${f1(hDes,1)} A → 누전차단기 2극 ${afOf(hIn,true)}AF/${hIn}AT`),
+      F(`앞단 배선용차단기 = 누전차단기보다 한 단계 위, 최소 30A → 4극 ${afOf(hMccb)}AF/${hMccb}AT`),
+      W('콘센트처럼 사람이 만지는 회로는 감전을 막기 위해 누전차단기를 넣습니다. 분전반에서는 배선용차단기로 한 번 나누고, 그 뒤에 누전차단기를 둡니다.'),
+      vdF(cH,'단상 2선',35.6,L5,Ih,220),
+      tryList(cH),
+    ]});
+  }
+
+  // 9. 단락전류
+  let tkva=num(v.t_kva), tz=num(v.t_z);
+  const trDef=[];
+  if(!hv){ if(!(tkva>0)){tkva=LV_DEF.kva;trDef.push(`변압기 용량 ${tkva}kVA(기본값)`);} if(!(tz>0)){tz=LV_DEF.z;trDef.push(`%임피던스 ${tz}%(기본값)`);} }
+  const mva=num(v.g_mva);
+  const V=380;
+  const Xs=mva>0?V*V/(mva*1e6):0;
+  const Ztr=(tz/100)*V*V/(tkva*1000), Rtr=Ztr/Math.sqrt(1+c.xr*c.xr), Xtr=Rtr*c.xr;
+  const RA=Rtr, XA=Xs+Xtr, ZA=Math.hypot(RA,XA), IA=V/(SQ3*ZA)/1000;
+  let RB=RA,XB=XA,cabTxt='';
+  if(cMain.ok&&L4>0){const rc=R20[cMain.s]*L4/1000/cMain.npar, xc=XKM*L4/1000/cMain.npar; RB+=rc;XB+=xc;
+    cabTxt=F(`케이블 저항 = ${R20[cMain.s]}Ω/km × ${L4}m ÷ 1000${cMain.npar>1?' ÷ '+cMain.npar+'가닥':''} = ${f1(rc,5)} Ω,  리액턴스 = ${XKM} × ${L4} ÷ 1000${cMain.npar>1?' ÷ '+cMain.npar:''} = ${f1(xc,5)} Ω`);}
+  const ZB=Math.hypot(RB,XB), IBg=V/(SQ3*ZB)/1000, Iinv=n*Iac*c.inv/1000, IB=IBg+Iinv;
+  const kaA=pick(KA,IA), kaB=pick(KA,IB);
+  const kaMain=kaB===null?null:Math.max(kaB,c.kamain), kaSub=kaB===null?null:Math.max(kaB,c.kasub);
+  res.kaACB=pick(ACBKA,IB);
+  res.tkva=tkva;res.tz=tz;res.trDef=trDef;res.IA=IA;res.IB=IB;res.kaA=kaA;res.kaB=kaB;res.kaMain=kaMain;res.kaSub=kaSub;res.mva=mva;
+  const trOk=hv?(tkva>=kwInv):null;
+  const lines=[
+    W('단락전류는 전선끼리 붙는 사고가 났을 때 순간적으로 흐르는 아주 큰 전류입니다. 차단기는 이 전류를 끊을 수 있어야 하므로 "차단용량(kA)"이 단락전류보다 커야 합니다.'),
+    trDef.length?W('저압 연계라 한전 측 변압기를 모르는 경우가 많아 '+trDef.join(', ')+'을 썼습니다. 알면 사양 입력에서 고쳐 넣으세요.'):'',
+    F(`변압기 임피던스 = (${tz} ÷ 100) × 380² ÷ (${tkva} × 1000) = ${f1(Ztr,5)} Ω`),
+    F(`저항 = ${f1(Ztr,5)} ÷ √(1 + ${c.xr}²) = ${f1(Rtr,5)} Ω,  리액턴스 = ${f1(Rtr,5)} × ${c.xr} = ${f1(Xtr,5)} Ω`),
+    mva>0?F(`한전 계통 리액턴스 = 380² ÷ (${mva} × 1,000,000) = ${f1(Xs,6)} Ω`):W('한전 계통 단락용량을 비워서 계통 임피던스를 0(무한대 계통)으로 봤습니다. 단락전류가 가장 크게 나오는 안전한 가정입니다.'),
+    F(`① ${hv?'변압기 저압측':'연계점(변압기 2차)'}: Z = √(${f1(RA,5)}² + ${f1(XA,5)}²) = ${f1(ZA,5)} Ω\n   단락전류 = 380 ÷ (√3 × ${f1(ZA,5)}) ÷ 1000 = ${f1(IA,2)} kA`),
+    cabTxt,
+    F(`② 집합반: Z = √(${f1(RB,5)}² + ${f1(XB,5)}²) = ${f1(ZB,5)} Ω\n   계통에서 오는 전류 = 380 ÷ (√3 × ${f1(ZB,5)}) ÷ 1000 = ${f1(IBg,2)} kA`),
+    F(`   인버터가 보태는 전류 = ${f1(Iac,1)}A × ${n}대 × ${c.inv} ÷ 1000 = ${f1(Iinv,3)} kA\n   합계 = ${f1(IB,2)} kA → 집합반 차단기 차단용량 ${kaB??'—'} kA 이상`),
+    F(`표기할 차단용량: 주·인버터 차단기 = max(${kaB??'—'}, 최소 ${c.kamain}) = ${kaMain??'—'} kA,  소내·서지 차단기 = max(${kaB??'—'}, 최소 ${c.kasub}) = ${kaSub??'—'} kA`),
+    W((c.kamain||c.kasub)?'기준값에 최소 차단용량을 적어 두어서, 계산값이 그보다 작으면 최소값으로 올려 적었습니다.':'계산한 단락전류보다 큰 표준 차단용량 중 가장 작은 것을 적었습니다. 감리 도면처럼 주 차단기 25kA·분기 14kA 같은 관례값으로 맞추고 싶으면 기준값의 최소 차단용량에 적으세요.'),
+    W('케이블이 길수록 임피던스가 커져서 단락전류가 줄어듭니다. 그래서 변압기에서 멀리 있는 집합반은 연계점보다 단락전류가 작습니다. 케이블 저항은 20℃ 값을 써서 단락전류를 크게(안전하게) 잡았습니다.'),
+  ];
+  if(hv){
+    const I22=tkva/(SQ3*22.9);
+    res.I22=I22;
+    lines.push(F(`특고압측 정격전류 = ${tkva}kVA ÷ (√3 × 22.9kV) = ${f1(I22,1)} A`));
+    lines.push(mva>0?F(`특고압측 단락전류 = ${mva}MVA ÷ (√3 × 22.9kV) = ${f1(mva/(SQ3*22.9),2)} kA → 진공차단기 ${pick([12.5,20,25],mva/(SQ3*22.9))??'—'} kA`):W('특고압측 진공차단기는 한전 22.9kV 배전계통에서 일반적으로 쓰는 25.8kV 12.5kA(520MVA)를 기본으로 적었습니다. 한전 협의 결과에 따라 바꾸세요.'));
+    lines.push(W(`변압기 용량 ${tkva}kVA ${trOk?'≥':'<'} 인버터 합계 ${f1(kwInv,1)}kW → ${trOk?'<span class="ok">적합</span>':'<span class="ng">변압기가 작습니다</span>'}`));
+  }
+  S.push({t:'8. 단락전류(kA)와 차단용량',ok:hv?trOk:true,b:lines});
+
+  // 10. 보호도체·서지보호기
+  const peList=[['스트링',cStr],['접속반 → 인버터',res.cDc],['인버터 → 집합반',cAc],['집합반 → '+(hv?'변압기':'연계점'),cMain],['소내',res.cH]]
+    .filter(a=>a[1]&&a[1].ok).map(([nm,cb])=>{const pe=peOf(cb.s);return `${nm}: 상도체 ${sz(cb.s)}㎟ → 보호도체 ${sz(pe)}㎟`;});
+  const oPe=num(v.o_pe);
+  res.peMain=oPe>0?oPe:(cMain.ok?peOf(cMain.s):null); res.peOv=oPe>0;
+  S.push({t:'9. 보호도체(접지선)·접지·서지보호기',ok:true,b:[
+    W('보호도체 굵기는 상도체 굵기로 정합니다 (전기설비기술기준 142.3.2): 16㎟ 이하는 같은 굵기, 16㎟ 초과 35㎟ 이하는 16㎟, 35㎟ 초과는 절반.'),
+    F(peList.join('\n')),
+    W(`연계분전반에 접지단자대(E.T)를 두고, 주 케이블 기준 보호도체 TFR-GV ${res.peMain?sz(res.peMain):'—'}sq로 접지극까지 연결합니다. 접지저항은 ${c.rg}Ω 이하로 적었습니다 (감리 도면 기준).`),
+    W(`서지보호기(번개·과전압 보호): 직류 측은 최고 개방전압 ${f1(vocMax,0)}V보다 높은 직류 ${dcV}V용 2종을 ${useCB?'접속반':'인버터 입력'}에 둡니다. 교류 측은 연계분전반에 방전용량 ${c.spdka}kA 서지보호기를 두고, 앞에 전용 배선용차단기 4극 ${afOf(c.spdat)}AF/${c.spdat}AT (${kaSub??'—'}kA)를 둡니다.${hv?' 특고압 측에는 피뢰기 18kV 2.5kA를 둡니다.':''}`),
+    W('서지보호기 앞에 차단기를 두는 이유: 서지보호기가 수명이 다해 단락되면 그 차단기만 끊어져서 발전은 계속할 수 있습니다.'),
+  ]});
+
+  res.peList=peList;
+  if(res.acb){
+    const ctr=res.ct, ctA=parseInt(ctr)||0;
+    S.push({t:'10. ACB반 구성 (발전용량 '+c.acbkw+'kW 이상)',ok:true,b:[
+      W(`발전용량 ${f1(res.baseKw,1)}kW → 연계분전반 대신 <b>ACB반</b>(저압 수배전반)으로 꾸밉니다. 감리 샘플 도면 "송·수전설비 단선결선도" 양식입니다.`),
+      F(`① 주 차단기: ACB 4P ${mIn}AT 690V ${res.kaACB??'—'}kA
+   기준 ${f1(Itot,1)}A × ${c.mfac} = ${f1(mDes,1)}A → ACB 표준 정격 ${mIn}A
+   차단용량: 분전반 단락전류 ${f1(IB,2)}kA → ACB 표준(${ACBKA.join('·')}kA) 중 ${res.kaACB??'—'}kA`),
+      W('ACB는 큰 전류를 안정적으로 끊을 수 있고, 몸체를 꺼내고 넣는 인출형(도면의 ≫ 표시)이라 점검이 쉽습니다. 차단기 혼자 판단하지 않고 보호계전기의 신호를 받아 끊을 수 있다는 점이 MCCB와 가장 큰 차이입니다.'),
+      F(`② 보호용 변류기: CTx3 ${ctr}A 5P10, 15VA
+   한전 계량용 CT(WHM 칸)와 따로, 계전기가 전류를 재도록 3상에 하나씩 답니다.`),
+      W('"5P10"은 정격의 10배 전류까지 오차 5% 안으로 재는 보호용 등급이라는 뜻입니다. 사고 때 큰 전류를 정확히 알아야 계전기가 제대로 판단하기 때문입니다. "15VA"는 CT가 감당하는 부담(연결된 계기의 소비)입니다.'),
+      F(`③ 계기용 변압기: 3Ø PT  380/√3 : 190/√3 V, 1차·2차 퓨즈(F, 4A), 시험단자(PTT)`),
+      W('계전기가 전압과 주파수를 보려면 380V를 그대로 넣을 수 없어서 PT로 낮춰서 넣습니다. 퓨즈는 PT 고장이 본선으로 번지지 않게 하고, PTT·CTT(시험단자)는 계전기를 시험할 때 회로를 안전하게 끊고 측정하기 위한 단자입니다.'),
+      F(`④ 디지털 보호계전기 (계측 겸용) — 「한전 분산형전원 연계기술기준」 보호 요소
+   27  부족전압        59  과전압
+   50/51  과전류(순시/한시)    67N  지락 방향
+   81U  저주파수      81O  과주파수
+   81R  주파수 변화율 (단독운전 검출, df/dt)`),
+      W('계전기는 전압·전류·주파수를 계속 보고 있다가 정해진 범위를 벗어나면 ACB에 "끊어라" 신호를 보냅니다. 특히 한전 선로가 정전됐는데 발전소만 혼자 전기를 계속 내보내는 <b>단독운전</b>은 정전 복구 작업자가 감전될 수 있어 반드시 막아야 하고, 81R(주파수가 갑자기 변하는 것)로 잡아냅니다.'),
+      F(`⑤ 인버터별 분기: MCCB 4P ${afOf(res.acIn)}AF/${res.acIn}AT ${kaMain??'—'}kA × ${n}회로`),
+      F(`⑥ 서지보호기: SPD ${c.spdka}kA + 외부분리기(전용 차단기 ${c.spdat}A)`),
+      F(`⑦ 소내 분전: MCCB 4P 50AF/30AT ${kaSub??'—'}kA → 조작전원 MCCB 2P 30AF/15AT, 소내 부하 ELB${res.hIn?` 2P 30AF/${res.hIn}AT`:''}, 콘센트 ELB 2P 30AF/20AT`),
+      W('<b>조작전원</b>은 ACB를 넣고 빼는 모터와 보호계전기를 움직이는 전원입니다. 이 전원이 끊기면 계전기가 작동하지 않으므로 별도 회로로 둡니다.'),
+      F(`⑧ 한전 계량: CTx3 ${ctr}A (0.5급, 15VA), WHM 3P4W 380/220V ${ctA>0?'5(2.5)A':''}
+   계량기와 CT 2차 배선은 CVV 6sq, 상별 색 구분(7색선)`),
+      W('계량 부분(WHM 칸)은 한전이 봉인하는 구조라 도면에 "한전 봉인 구조"로 묶어 표시합니다. 계량기는 한전 지급품입니다.'),
+    ]});
+  }
+  return res;
+}
+function critOf(v){
+  return {mdc:v.c_m_dc||'B1',minv:v.c_m_inv||'B1',mmain:v.c_m_main||'B1',mhouse:v.c_m_house||'B1',circ:Math.max(1,parseInt(v.c_circ)||1),
+    ov:{str:v.o_cab_str,dc:v.o_cab_dc,inv:v.o_cab_inv,main:v.o_cab_main,house:v.o_cab_house},
+    capbase:v.c_capbase||'mod',acbkw:num(v.c_acbkw,300),gt:(v.c_gt||'gt')==='gt',vdmode:v.c_vdmode||'guide',vd:num(v.c_vd,3),mf:num(v.c_mf,1.25),mfac:num(v.c_mfac,1.15),
+    kamain:num(v.c_kamain,0),kasub:num(v.c_kasub,0),spdka:num(v.c_spdka,40),spdat:num(v.c_spdat,30),rg:num(v.c_rg,100),kt:num(v.c_kt,1),
+    dcmin:num(v.c_dcmin,4),acmin:num(v.c_acmin,2.5),xr:num(v.c_xr,4),inv:num(v.c_inv,1.2),pf:num(v.c_pf,0.9)};
+}
+function num(x,d){const n=parseFloat(x);return isNaN(n)?(d===undefined?NaN:d):n;}
+function vdLimit(c,L){
+  if(c.vdmode==='fixed') return c.vd;
+  if(!(L>0)) return null;
+  return L<=60?3:L<=120?5:L<=200?6:7;
+}
+// 회로 조합 점수: 총 굵기(재료비) + 공사방법별 부담
+// 지중·덕트: 회로마다 관로가 하나씩 늘어 회로 부담 큼 / 트레이·노출: 회로 부담 작고, 185sq 넘게 굵으면 시공 부담
+const PEN={B1:{c:150,t:0},D1:{c:150,t:0},C:{c:30,t:1},F:{c:30,t:1}};
+function scoreOf(m,s,np){const p=PEN[m];return s*np+p.c*np+(p.t&&s>185?(s-185)*np:0);}
+function selCable(c,o){
+  const m=o.m||'B1', amp=AMPT[m][o.loaded===3?3:2], lim=vdLimit(c,o.L);
+  const ev=(s,np)=>{
+    const red=RED[m][Math.min(4,Math.max(c.circ,np))-1], Iz=amp[s]*c.kt*red*np;
+    let pct=null,vd=null; if(o.L>0){vd=o.k*o.L*o.Ib/(1000*s*np);pct=vd/o.V*100;}
+    const aOk=c.gt?Iz>o.Ireq+1e-9:Iz>=o.Ireq-1e-9, vOk=(pct===null||lim===null)?true:pct<=lim+1e-9;
+    return {s,npar:np,Iz,vd,pct,lim,red,base:amp[s],aOk,vOk,total:s*np,score:scoreOf(m,s,np),m,o};
+  };
+  const cands=[];
+  for(let np=1;np<=4;np++) for(const s of SIZES){ if(s<o.min) continue; const e=ev(s,np); if(e.aOk&&e.vOk) cands.push(e); }
+  cands.sort((a,b)=>a.score-b.score||a.npar-b.npar||a.s-b.s);
+  const top=cands.slice(0,5), ovs=(o.key&&c.ov)?String(c.ov[o.key]||'').trim():'';
+  if(ovs){
+    const mm=ovs.match(/^([\d.]+)\s*(?:[*×xX]\s*(\d+))?$/);
+    if(mm&&amp[+mm[1]]!==undefined){const np=Math.min(4,Math.max(1,parseInt(mm[2]||'1')));const e=ev(+mm[1],np);
+      return Object.assign(e,{ok:true,ov:true,bad:!(e.aOk&&e.vOk),cands:top,best:cands[0]||null});}
+  }
+  if(!cands.length) return {ok:false,lim,cands:[],o,m};
+  return Object.assign({},cands[0],{ok:true,cands:top,best:cands[0]});
+}
+function biggest(list){const bad=list.find(x=>!x.ok);if(bad)return bad;return list.reduce((m,x)=>(x.s*x.npar>m.s*m.npar?x:m));}
+function peOf(s){if(s<=16)return s;if(s<=35)return 16;return pick(SIZES,s/2);}
+function F(t){return `<div class="f">${t}</div>`;}
+function W(t){return `<div class="why">${t}</div>`;}
+function vdF(cb,kind,k,L,I,V){
+  if(!(L>0)) return W('길이를 적지 않아 전압강하는 확인하지 않고 허용전류로만 골랐습니다.');
+  if(!cb.ok) return W('<span class="ng">조건에 맞는 케이블을 찾지 못했습니다 (최대 4회로까지 확인).</span>');
+  return F(`전압강하(${kind}) = ${k} × 길이 ${L}m × 전류 ${f1(I,2)}A ÷ (1000 × ${sz(cb.s)}㎟${cb.npar>1?' × '+cb.npar+'회로':''}) = ${f1(cb.vd,2)} V\n전압강하율 = ${f1(cb.vd,2)} ÷ ${f1(V,1)}V × 100 = ${f1(cb.pct,2)} %  (허용 ${cb.lim}% ${cb.pct<=cb.lim?'이내':'초과'})`)
+   +W(`${k}는 구리선 저항에서 나온 계수입니다 (직류·단상 35.6, 3상 30.8). 허용값은 ${cb.lim===null?'—':cb.lim+'%'}입니다.`);
+}
+function tryList(cb){
+  if(!cb||!cb.cands) return '';
+  const key=cb.o&&cb.o.key, m=cb.m||(cb.o&&cb.o.m)||'B1', P=PEN[m];
+  let h='';
+  if(cb.ov) h+=W(`<b>직접 지정 ${sz(cb.s)}sq × ${cb.npar}회로를 쓰고 있습니다.</b> ${cb.bad?'<span class="ng">허용전류나 전압강하 조건을 만족하지 않습니다.</span>':'조건은 만족합니다.'} ${key?`<button class="btn sm" onclick="pickCab('${key}','')">추천으로 되돌리기</button>`:''}`);
+  if(!cb.cands.length) return h+W('<span class="ng">최대 4회로 안에서 허용전류·전압강하를 만족하는 조합이 없습니다.</span>');
+  h+=W(`<b>회로 조합 후보</b> (${MN[m]}) — 최대 4회로까지 조건을 만족하는 조합을 모두 비교해 점수가 낮은 순으로 보여줍니다.<br>점수 = 총 굵기(굵기 × 회로 수, 재료비) + 회로당 ${P.c}${P.t?' + 185sq를 넘는 굵기만큼(시공 부담)':''}. `+
+    (P.t?'트레이·노출 배선은 회로를 늘리기 쉬운 대신 굵은 케이블은 구부리고 단자에 물리기 어려워 가는 쪽을 우선합니다.':'지중·덕트는 회로마다 관로를 하나씩 더 묻어야 해서 회로 수가 적은 쪽을 우선합니다.'));
+  h+='<table class="cand"><tr><th>순위</th><th>굵기 × 회로</th><th>총 굵기</th><th>허용전류 계산</th><th>여유</th><th>전압강하</th><th>점수</th><th>비고</th>'+(key?'<th></th>':'')+'</tr>';
+  h+=cb.cands.map((e,i)=>{
+    const sel=cb.s===e.s&&cb.npar===e.npar, notes=[];
+    if(i===0) notes.push('<b class="ok">추천</b>');
+    if(sel) notes.push('<b>✔ 선정</b>');
+    if(e.npar>1&&!P.t) notes.push(`관로 ${e.npar}개`);
+    if(P.t&&e.s>185) notes.push('굵어서 시공 부담');
+    const cal=`${e.base} × ${e.npar}회로 × ${e.red}${cb.o.ktShow?'':''} = ${f0(e.Iz)}A`;
+    return `<tr${sel?' style="background:#eef6ff"':''}><td>${i+1}</td><td>${sz(e.s)}sq × ${e.npar}</td><td>${f0(e.total)}sq</td><td class="l">${cal}</td><td>${f0((e.Iz/cb.o.Ireq-1)*100)}%</td><td>${e.pct===null?'—':f1(e.pct,2)+'%'}</td><td>${f0(e.score)}</td><td class="l">${notes.join(' · ')}</td>`+
+      (key?`<td>${sel?'':`<button class="btn sm" onclick="pickCab('${key}','${sz(e.s)}${e.npar>1?'*'+e.npar:''}')">이걸로</button>`}</td>`:'')+'</tr>';
+  }).join('')+'</table>';
+  return h;
+}
+
+/* ================= 케이블 표기 ================= */
+function cabName(cb,kind){
+  if(!cb||!cb.ok) return '선정 불가';
+  const s=sz(cb.s), np=cb.npar, pe=sz(peOf(cb.s));
+  if(kind==='str') return `H1Z2Z2-K ${s}sq × 2L`;
+  if(kind==='dc') return `TFR-CV 1/C - ${s}sq × ${2*np}L`;
+  if(kind==='ac3') return (cb.s>=70?`TFR-CV 1/C - ${s}sq × 4L${np>1?' × '+np+'조':''}`:`TFR-CV 4/C - ${s}sq × ${np}L`)+` + TFR-GV ${pe}sq`;
+  if(kind==='ac1') return `TFR-CV 2/C - ${s}sq × ${np}L + TFR-GV ${pe}sq`;
+  return s+'sq';
+}
+const cab1=t=>t.split(' + ')[0], cab2=t=>t.split(' + ')[1]||'';
+
+/* ================= 결선도 그림 ================= */
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function T(x,y,t,o={}){return `<text x="${x}" y="${y}" font-size="${o.s||12}" text-anchor="${o.a||'middle'}" fill="${o.c||'#111'}" font-weight="${o.b?700:400}">${esc(t)}</text>`;}
+function Ln(x1,y1,x2,y2,o={}){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c||'#111'}" stroke-width="${o.w||1.6}" ${o.d?'stroke-dasharray="'+o.d+'"':''}/>`;}
+function Rc(x,y,w,h,o={}){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.f||'#fff'}" stroke="${o.c||'#111'}" stroke-width="${o.w||1.4}" ${o.d?'stroke-dasharray="'+o.d+'"':''} rx="${o.r||0}"/>`;}
+function brk(x,y){ // 배선용차단기 (가로선 위)
+  return Rc(x-9,y-7,18,14)+`<path d="M${x-6} ${y+4} L${x+6} ${y-4}" stroke="#111" stroke-width="1.4"/>`;
+}
+function fuseS(x,y){return Rc(x-9,y-4,18,8)+Ln(x-9,y,x+9,y,{w:1});}
+function gnd(x,y){return Ln(x,y,x,y+8)+Ln(x-8,y+8,x+8,y+8)+Ln(x-5,y+11,x+5,y+11)+Ln(x-2,y+14,x+2,y+14);}
+function spd(x,y,label){ // y에서 아래로
+  return Ln(x,y,x,y+12)+Rc(x-10,y+12,20,22)+`<path d="M${x} ${y+15} l-4 8 h8 l-4 8" fill="none" stroke="#111" stroke-width="1.2"/>`+gnd(x,y+34)+(label?T(x+14,y+27,label,{s:10,a:'start'}):'');
+}
+function cabLbl(x1,x2,y,a,b){const m=(x1+x2)/2;return T(m,y-6,a,{s:10,c:'#1f5fbf'})+(b?T(m,y+14,b,{s:10,c:'#555'}):'');}
+
+function draw(r){
+  const v=r.v, W0=1400, H0=1000;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" font-family="Malgun Gothic, 맑은 고딕, sans-serif">`;
+  s+=Rc(10,10,W0-20,H0-20,{w:2});
+  s+=T(W0/2,44,'태양광발전설비 단선결선도',{s:22,b:true});
+  s+=T(W0/2,66,`모듈 ${f1(r.kwp,2)}kWp (${r.modAll}장) · 인버터 ${f1(r.ikw,1)}kW × ${r.n}대 = ${f1(r.kwInv,1)}kW · ${r.hv?'특고압 22.9kV 연계':'저압 380V 연계'}`,{s:13,c:'#444'});
+
+  const rows=r.n<=4?[...Array(r.n)].map((_,i)=>i+1):[1,2,'…',r.n];
+  const top=120, bottomLimit=640;
+  const rh=Math.min(150,(bottomLimit-top)/rows.length);
+  const ys=rows.map((_,i)=>top+rh*i+rh/2);
+  const X={arrL:30,arrR:170,cbL:310,cbR:440,invL:560,invR:650,brk:860,bus:920,boxL:800,boxR:1030};
+  const kwpI=f1(r.kwpInv,2);
+
+  rows.forEach((id,i)=>{
+    const y=ys[i];
+    if(id==='…'){s+=T((X.arrL+X.invR)/2,y+4,`⋮   같은 구성 인버터 ${r.n-3}대 생략   ⋮`,{s:13,c:'#666'});
+      s+=T(X.brk,y+4,'⋮',{s:16,c:'#666'});return;}
+    // 어레이
+    s+=Rc(X.arrL,y-34,X.arrR-X.arrL,56,{r:4});
+    for(let a=0;a<4;a++)for(let b=0;b<2;b++) s+=Rc(X.arrL+12+a*30,y-28+b*22,24,17,{f:'#dbe7fb',w:1});
+    if(r.multi){r.G.forEach((g,j)=>{s+=T((X.arrL+X.arrR)/2,y+34+j*12,`묶음${g.k}: ${g.N}직렬 × ${g.P}병렬`,{s:9.5});});
+      s+=T((X.arrL+X.arrR)/2,y+34+r.G.length*12,`(${r.modInv}장, ${kwpI}kWp)`,{s:9.5});}
+    else s+=T((X.arrL+X.arrR)/2,y+36,`${r.G[0].N}직렬 × ${r.G[0].P}병렬 (${r.modInv}장, ${kwpI}kWp)`,{s:10});
+    s+=T((X.arrL+X.arrR)/2,y-40,'태양광 어레이',{s:11,b:true});
+    // 인버터
+    const ix=X.invL, iw=X.invR-X.invL;
+    s+=Rc(ix,y-32,iw,64,{r:4});
+    s+=Ln(ix,y+32,ix+iw,y-32,{w:1});
+    s+=T(ix+20,y-12,'=',{s:16,b:true})+T(ix+iw-20,y+24,'~',{s:18,b:true});
+    s+=T(ix+iw/2,y-38,`인버터 ${id}호기`,{s:11,b:true});
+    s+=T(ix+iw/2,y+46,`${f1(r.ikw,1)}kW ${r.ph3?'3상':'단상'}`,{s:10});
+    if(r.useCB){
+      s+=Ln(X.arrR,y,X.cbL,y)+cabLbl(X.arrR,X.cbL,y,cabName(r.cStr,'str'),`${v.L1?v.L1+'m':''} × ${r.Ptot}회로`);
+      // 접속반
+      s+=Rc(X.cbL,y-38,X.cbR-X.cbL,76,{d:'5 3',r:4});
+      s+=T((X.cbL+X.cbR)/2,y-44,'접속반',{s:11,b:true});
+      s+=fuseS(X.cbL+28,y)+Ln(X.cbL,y,X.cbL+19,y)+Ln(X.cbL+37,y,X.cbL+70,y);
+      s+=T(X.cbL+28,y-12,`퓨즈 ${r.fuse??'—'}A`,{s:9})+T(X.cbL+28,y+18,`× ${r.Ptot}`,{s:9});
+      s+=brk(X.cbL+80,y)+Ln(X.cbL+89,y,X.cbR,y);
+      s+=T(X.cbL+80,y-12,`DC ${r.G.map(g=>g.dcIn).join('·')}A`,{s:9});
+      s+=spd(X.cbL+108,y,'');
+      const dcLbl=r.multi?`TFR-CV 1/C - ${[...new Set(r.G.map(g=>g.cDc.ok?sz(g.cDc.s):'?'))].join('·')}sq × 2L`:cabName(r.cDc,'dc');
+      s+=Ln(X.cbR,y,X.invL,y)+cabLbl(X.cbR,X.invL,y,dcLbl,(v.L2?v.L2+'m':'')+(r.multi?` × ${r.G.length}회로(묶음별)`:''));
+    } else {
+      s+=Ln(X.arrR,y,X.invL,y)+cabLbl(X.arrR,X.invL,y,cabName(r.cStr,'str'),`${v.L1?v.L1+'m':''} × ${r.Ptot}회로 (인버터 직결)`);
+    }
+    // 인버터 → 집합반
+    const acN=cabName(r.cAc,r.ph3?'ac3':'ac1');
+    s+=Ln(X.invR,y,X.brk-9,y)+T((X.invR+X.boxL)/2,y-18,cab1(acN),{s:9.5,c:'#1f5fbf'})+T((X.invR+X.boxL)/2,y-6,cab2(acN)?'+ '+cab2(acN):'',{s:9.5,c:'#1f5fbf'})+T((X.invR+X.boxL)/2,y+14,v.L3?v.L3+'m':'',{s:10,c:'#555'});
+    s+=brk(X.brk,y)+Ln(X.brk+9,y,X.bus,y);
+    s+=T(X.brk,y-12,`MCCB ${r.ph3?'4P':'2P'} ${afOf(r.acIn)}AF/${r.acIn}AT`,{s:9});
+    s+=T(X.brk,y+20,`${r.kaMain??'—'}kA`,{s:9,c:'#c62f2f'});
+  });
+
+  // 집합반
+  const yTop=ys[0]-55, yLast=ys[ys.length-1];
+  const ySpd=yLast+55, yHouse=yLast+75;
+  const yBusEnd=r.hkw?yHouse:ySpd;
+  const yBoxB=Math.max(ySpd+62,yHouse+30);
+  s+=Rc(X.boxL,yTop,X.boxR-X.boxL,yBoxB-yTop,{d:'6 4',r:6,f:'none'});
+  s+=T((X.boxL+X.boxR)/2,yTop-8,'집합반 (교류)',{s:12,b:true});
+  s+=Ln(X.bus,ys[0]-10,X.bus,yBusEnd,{w:4});
+  const yMid=(ys[0]+yLast)/2;
+  // 주 차단기
+  const xm=980;
+  s+=Ln(X.bus,yMid,xm-9,yMid)+brk(xm,yMid)+Ln(xm+9,yMid,X.boxR,yMid);
+  s+=T(xm,yMid-14,r.acb?'주 차단기 (ACB)':'주 차단기',{s:9,b:true})+T(xm,yMid+22,r.acb?`ACB 4P ${r.mIn}AT 690V`:`MCCB ${r.sys3?'4P':'2P'} ${r.mIn?afOf(r.mIn):'—'}AF/${r.mIn??'—'}AT`,{s:9})+T(xm,yMid+34,`${(r.acb?r.kaACB:r.kaMain)??'—'}kA`,{s:9,c:'#c62f2f'});
+  // SPD
+  s+=Ln(X.bus,ySpd,862,ySpd)+spd(862,ySpd,'')+T(848,ySpd+27,`SPD ${r.c.spdka}kA`,{s:10,a:'end'})+T(890,ySpd-6,`${r.c.spdat}AT`,{s:8.5});
+  // 소내
+  if(r.hkw){
+    s+=Ln(X.bus,yHouse,X.boxR-30,yHouse)+brk(980,yHouse);
+    s+=T(980,yHouse-12,`소내 MCCB 4P ${r.hMccb}AT → ELB 2P ${r.hIn}AT`,{s:8.5});
+    s+=Ln(X.boxR-30,yHouse,X.boxR+40,yHouse)+Ln(X.boxR+40,yHouse,X.boxR+40,yHouse+60);
+    s+=cabLbl(X.boxR+40,X.boxR+40,yHouse+40,'','');
+    s+=T(X.boxR+48,yHouse+30,cabName(r.cH,'ac1')+(v.L5?' '+v.L5+'m':''),{s:10,a:'start',c:'#1f5fbf'});
+    s+=Rc(X.boxR-10,yHouse+60,100,40,{r:4})+T(X.boxR+40,yHouse+78,'소내 분전반',{s:11,b:true})+T(X.boxR+40,yHouse+93,`${f1(r.hkw,1)}kW ${v.h_desc?'('+v.h_desc+')':''}`,{s:9});
+  }
+  // 단락 ②
+  s+=T(X.boxL+8,yBoxB+16,`② 집합반 단락전류 ${f1(r.IB,2)}kA`,{s:10,a:'start',c:'#c62f2f'});
+
+  // 오른쪽
+  const xo=X.boxR, mainCab=cabName(r.cMain,r.sys3?'ac3':'ac1');
+  if(!r.hv){
+    s+=Ln(xo,yMid,1150,yMid);
+    s+=T((xo+1150)/2,yMid-24,mainCab.split(' + ')[0],{s:10,c:'#1f5fbf'})+T((xo+1150)/2,yMid-10,mainCab.split(' + ')[1]||'',{s:10,c:'#1f5fbf'})+T((xo+1150)/2,yMid+16,v.L4?v.L4+'m':'',{s:10,c:'#555'});
+    s+=Rc(1150,yMid-26,64,52,{r:4})+`<circle cx="1182" cy="${yMid}" r="16" fill="#fff" stroke="#111" stroke-width="1.4"/>`+T(1182,yMid+4,'Wh',{s:11,b:true});
+    s+=T(1182,yMid-32,'계량함',{s:11,b:true})+T(1182,yMid+40,'(한전 계량기)',{s:9});
+    s+=Ln(1214,yMid,1270,yMid);
+    s+=`<circle cx="1285" cy="${yMid-9}" r="14" fill="none" stroke="#111" stroke-width="1.4"/><circle cx="1285" cy="${yMid+9}" r="14" fill="none" stroke="#111" stroke-width="1.4"/>`;
+    s+=Ln(1299,yMid,1360,yMid)+`<path d="M1352 ${yMid-6} L1362 ${yMid} L1352 ${yMid+6}" fill="none" stroke="#111" stroke-width="1.6"/>`;
+    s+=T(1285,yMid-34,'한전 변압기',{s:11,b:true})+T(1285,yMid+40,`${r.tkva}kVA · ${r.tz}%${r.trDef.length?' (기본값)':''}`,{s:9});
+    s+=T(1300,yMid+58,'한전 저압 배전선로',{s:10});
+    s+=T(1230,yMid+80,`① 연계점 단락전류 ${f1(r.IA,2)}kA`,{s:10,c:'#c62f2f'});
+  } else {
+    const xt=1159;
+    s+=Ln(xo,yMid,xt-23,yMid);
+    s+=T((xo+xt-23)/2,yMid+16,mainCab.split(' + ')[0],{s:9,c:'#1f5fbf'})+T((xo+xt-23)/2,yMid+28,mainCab.split(' + ')[1]||'',{s:9,c:'#1f5fbf'})+T((xo+xt-23)/2,yMid+42,v.L4?v.L4+'m':'',{s:10,c:'#555'});
+    s+=`<circle cx="${xt-9}" cy="${yMid}" r="14" fill="none" stroke="#111" stroke-width="1.4"/><circle cx="${xt+9}" cy="${yMid}" r="14" fill="none" stroke="#111" stroke-width="1.4"/>`;
+    s+=T(xt,yMid-52,'승압 변압기',{s:11,b:true})+T(xt,yMid-38,`${r.tkva}kVA · ${r.tz}%`,{s:9})+T(xt,yMid-24,'380V/22.9kV',{s:9});
+    s+=T(xo+10,yMid+70,`① 변압기 저압측 ${f1(r.IA,2)}kA`,{s:10,a:'start',c:'#c62f2f'});
+    s+=Ln(xt+23,yMid,1198,yMid);
+    s+=Rc(1198,yMid-14,34,28)+T(1215,yMid+4,'VCB',{s:9,b:true});
+    s+=T(1215,yMid-22,'진공차단기',{s:10,b:true})+T(1215,yMid+28,'25.8kV 12.5kA',{s:9});
+    s+=Ln(1232,yMid,1265,yMid);
+    s+=Rc(1265,yMid-14,40,28)+T(1285,yMid+4,'MOF',{s:9,b:true});
+    s+=T(1285,yMid-22,'계기용 변성기',{s:10,b:true})+T(1285,yMid+28,'(한전 계량)',{s:9});
+    s+=Ln(1305,yMid,1378,yMid)+`<path d="M1370 ${yMid-6} L1380 ${yMid} L1370 ${yMid+6}" fill="none" stroke="#111" stroke-width="1.6"/>`;
+    s+=Ln(1335,yMid,1335,yMid+12)+Rc(1326,yMid+12,18,26)+T(1335,yMid+30,'LA',{s:8})+gnd(1335,yMid+38);
+    s+=T(1335,yMid+66,'피뢰기 18kV',{s:9});
+    s+=T(1352,yMid-20,'CNCV-W',{s:9,c:'#1f5fbf'})+T(1352,yMid-8,'60㎟/1C×3',{s:9,c:'#1f5fbf'});
+    s+=T(1300,yMid+92,'한전 22.9kV 배전선로',{s:10});
+  }
+
+  // 범례
+  const ly=720;
+  s+=Rc(30,ly,620,130,{r:4});
+  s+=T(40,ly+20,'범례',{s:12,b:true,a:'start'});
+  s+=brk(55,ly+42)+T(75,ly+46,'배선용차단기(MCCB) / 직류차단기',{s:11,a:'start'});
+  s+=fuseS(55,ly+68)+T(75,ly+72,'직류 퓨즈',{s:11,a:'start'});
+  s+=Rc(46,ly+86,18,14)+`<path d="M55 ${ly+89} l-3 5 h6 l-3 5" fill="none" stroke="#111"/>`+T(75,ly+98,'서지보호기(SPD)',{s:11,a:'start'});
+  s+=T(330,ly+46,'파란 글씨: 케이블 규격',{s:11,a:'start',c:'#1f5fbf'});
+  s+=T(330,ly+72,'빨간 글씨: 단락전류 / 차단용량',{s:11,a:'start',c:'#c62f2f'});
+  s+=T(330,ly+98,'점선 상자: 반(盤) 구획',{s:11,a:'start'});
+  s+=T(40,ly+122,`보호도체(E)는 각 케이블과 같이 포설 · 모듈 프레임·가대는 접지`,{s:10,a:'start',c:'#555'});
+
+  // 표제란
+  const tx=780,ty=860,tw=590,th=120;
+  s+=Rc(tx,ty,tw,th);
+  s+=Ln(tx,ty+40,tx+tw,ty+40)+Ln(tx,ty+80,tx+tw,ty+80)+Ln(tx+110,ty,tx+110,ty+th)+Ln(tx+380,ty+80,tx+380,ty+th)+Ln(tx+460,ty+80,tx+460,ty+th);
+  s+=T(tx+55,ty+25,'현장명',{s:12,b:true})+T(tx+350,ty+25,v.s_name||'',{s:13});
+  s+=T(tx+55,ty+65,'도면명',{s:12,b:true})+T(tx+350,ty+65,'태양광발전설비 단선결선도',{s:13});
+  const today=new Date();const ds=`${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+  s+=T(tx+55,ty+105,'구분',{s:12,b:true})+T(tx+245,ty+105,'검토용 초안 (전기기술자 확인 필요)',{s:11,c:'#c62f2f'})+T(tx+420,ty+105,'작성일',{s:12,b:true})+T(tx+525,ty+105,ds,{s:12});
+  if(r.asm.length||r.trDef.length) s+=T(30,ty+110,'가정: '+[...r.asm,...r.trDef].join(', '),{s:10,a:'start',c:'#b7791f'});
+  s+='</svg>';
+  return s;
+}
+
+/* ================= 감리 제출용 (세로) ================= */
+function bH(cx,y){ // 가로선 위 차단기 (감리식)
+  return `<rect x="${cx-11}" y="${y-2}" width="22" height="4" fill="#fff"/>`+
+   `<circle cx="${cx-10}" cy="${y}" r="3" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="${cx+10}" cy="${y}" r="3" fill="#fff" stroke="#111" stroke-width="1.2"/>`+
+   `<path d="M${cx-9} ${y-3} Q${cx} ${y-16} ${cx+9} ${y-3}" fill="none" stroke="#111" stroke-width="1.3"/>`;
+}
+function bV(x,cy){ // 세로선 위 차단기
+  return `<rect x="${x-2}" y="${cy-11}" width="4" height="22" fill="#fff"/>`+
+   `<circle cx="${x}" cy="${cy-10}" r="3" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="${x}" cy="${cy+10}" r="3" fill="#fff" stroke="#111" stroke-width="1.2"/>`+
+   `<path d="M${x+3} ${cy-9} Q${x+16} ${cy} ${x+3} ${cy+9}" fill="none" stroke="#111" stroke-width="1.3"/>`;
+}
+function tick(x,y){return Ln(x-9,y,x+9,y,{c:'#1f3fd0',w:2.6});}
+function etBar(x,y,w){let t=Rc(x,y,w,12,{c:'#1d8a4e',w:1.4});const k=5;for(let i=0;i<k;i++)t+=`<circle cx="${x+w/(k+1)*(i+1)}" cy="${y+6}" r="2.6" fill="#111"/>`;return t;}
+
+function draw2(r){
+  const v=r.v, W0=1400, H0=1000;
+  if(r.hv) return '';
+  if(r.acb) return draw2acb(r);
+  const GR='#1d8a4e', MG='#d61fd6', RD='#d42020', BL='#1f3fd0';
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" font-family="Malgun Gothic, 맑은 고딕, sans-serif">`;
+  s+=Rc(10,10,W0-20,H0-20,{w:2});
+  const x=430, y0=78;
+  const n=r.n, one=n===1;
+  const cols=n<=4?[...Array(n)].map((_,i)=>i+1):[1,2,'…',n];
+  const yB2=one?690:740;               // 연계분전반 아래 끝
+  const yInv=yB2+75;
+  // 한전 선로
+  s+=`<path d="M${x+3} 22 L${x-5} 40 L${x+3} 40 L${x-4} 58" fill="none" stroke="#111" stroke-width="1.4"/>`;
+  s+=Ln(250,y0,610,y0,{c:'#4a5bd0',d:'9 5',w:1.4})+Ln(250,y0-8,250,y0+8,{w:1.2})+Ln(610,y0-8,610,y0+8,{w:1.2});
+  s+=Ln(x,y0,x,yInv);
+  s+=`<circle cx="${x}" cy="${y0}" r="11" fill="#fff9c4" stroke="${GR}" stroke-width="1.8"/><circle cx="${x}" cy="${y0}" r="5" fill="none" stroke="${GR}" stroke-width="1.2"/>`;
+  s+=Rc(x-30,y0+16,60,18)+T(x,y0+29,'주상 TR',{s:11});
+  s+=T(x+42,y0+24,'KEPCO. LINE',{s:12,a:'start',c:RD})+T(x+42,y0+39,'3Φ380V 60Hz',{s:11,a:'start'});
+  s+=T(x+42,y0+54,`변압기 ${r.tkva}kVA · %Z ${r.tz}%${r.trDef.length?' (기본값)':''}`,{s:9.5,a:'start',c:'#777'});
+  // 책임분계점
+  const yb=150;
+  s+=Ln(190,yb,x,yb,{c:'#666',d:'7 5',w:1.2})+`<circle cx="${x}" cy="${yb}" r="4.5" fill="#3cb043"/>`;
+  s+=T(150,yb-26,'한전공사분',{s:11})+T(150,yb-9,'⇧',{s:15,c:'#e08a00'})+T(150,yb+16,'⇩',{s:15,c:'#e08a00'})+T(150,yb+33,'태양광 공사분',{s:11});
+  s+=T(x-12,yb+16,'책임분계점',{s:11,a:'end',c:RD})+T(x-12,yb+30,'건물측 접속점',{s:11,a:'end',c:RD});
+  const mc=cabName(r.cMain,'ac3');
+  s+=tick(x,yb+22)+T(x+22,yb+20,`${cab1(mc)}   선로긍장 : ${v.L4||'—'}m`,{s:11,a:'start'})+T(x+22,yb+35,'(가공 인입 후 케이블트레이)',{s:11,a:'start'});
+  // 큰 상자
+  const bx1=90,bx2=900,yW1=200,yW2=345;
+  s+=Rc(bx1,yW1,bx2-bx1,yB2-yW1,{f:'none',w:1.2})+Ln(bx1,yW2,bx2,yW2,{w:1.2});
+  s+=Rc(bx1+14,yW1+12,72,24)+T(bx1+50,yW1+29,'WHM',{s:12});
+  s+=Rc(bx1+14,yW2+12,96,24)+T(bx1+62,yW2+29,'연계분전반',{s:12});
+  s+=Rc(x-160,232,320,92,{f:'none'})+T(x,250,'(송·수전 겸용)',{s:11});
+  s+=Rc(x-26,266,52,20)+T(x,281,'W H M',{s:11});
+  s+=T(x,312,'*계량기 한전 지급품 사용',{s:10})+T(x+70,281,`CT비 ${r.ct}`,{s:10,a:'start',c:'#555'});
+  // 소내
+  const yH=410;
+  if(r.hkw){
+    s+=`<circle cx="${x}" cy="${yH}" r="2.6" fill="#111"/>`+Ln(x,yH,760,yH)+`<circle cx="764" cy="${yH}" r="4" fill="#fff" stroke="#111" stroke-width="1.3"/>`;
+    s+=bH(570,yH)+bH(665,yH);
+    s+=T(570,yH+22,'MCCB 4P',{s:10})+T(570,yH+35,`${afOf(r.hMccb)}/${r.hMccb}AT ${r.kaSub}kA`,{s:10})+T(570,yH+50,'소내 전원',{s:10});
+    s+=T(665,yH+22,'ELB 2P',{s:10})+T(665,yH+35,`${afOf(r.hIn,true)}/${r.hIn}AT ${r.kaSub??'—'}kA`,{s:10});
+    s+=T(776,yH-4,'콘센트 전원',{s:10,a:'start'})+T(776,yH+10,'AC220V',{s:10,a:'start'});
+    s+=T(776,yH+26,`${r.hkw}kW${v.h_desc?' ('+v.h_desc+')':''}`,{s:9,a:'start',c:'#777'});
+  }
+  // 주 차단기
+  const yM=500;
+  s+=bV(x,yM);
+  s+=T(x-16,yM-12,one?'MCCB 4P':'주 차단기 MCCB 4P',{s:10.5,a:'end'})+T(x-16,yM+2,`${r.mIn?afOf(r.mIn):'—'}/${r.mIn??'—'}AT`,{s:10.5,a:'end'})+T(x-16,yM+16,`${r.kaMain??'—'}kA`,{s:10.5,a:'end'});
+  // PEN → E.T
+  const pe=r.peMain?sz(r.peMain):'—', etX=700, etY=one?640:600;
+  s+=`<path d="M${x+4} ${yM+6} L${x+175} ${yM+52} L${etX+60+52} ${yM+52} L${etX+60+52} ${etY}" fill="none" stroke="${GR}" stroke-width="1.4"/>`;
+  s+=`<text x="${etX+60+64}" y="${(yM+52+etY)/2}" font-size="10" fill="#111" transform="rotate(90 ${etX+60+64} ${(yM+52+etY)/2})" text-anchor="middle">PEN (TFR-GV ${pe}sq)</text>`;
+  s+=etBar(etX+60,etY,104)+T(etX+112,etY+28,'E.T',{s:11});
+  s+=Ln(etX+164,etY+6,960,etY+6,{c:GR})+Ln(960,etY+6,960,etY+16,{c:GR})+gnd(960,etY+16);
+  s+=T(960,etY+48,`PE (TFR-GV ${pe}sq)`,{s:10})+T(960,etY+62,`${r.c.rg}Ω 이하`,{s:10});
+  // 서지보호기
+  const yS=one?600:560;
+  s+=`<circle cx="${x}" cy="${yS}" r="2.6" fill="#111"/>`+Ln(x,yS,330,yS)+Ln(330,yS,215,yS,{c:MG,w:1.5})+bH(330,yS);
+  s+=T(330,yS-20,'MCCB 4P',{s:10})+T(330,yS-7,`${afOf(r.c.spdat)}/${r.c.spdat}AT ${r.kaSub}kA`,{s:10});
+  s+=Rc(200,yS-7,14,14)+`<path d="M207 ${yS-5} l-3 5 h6 l-3 5" fill="none" stroke="#111" stroke-width="1"/>`+Ln(194,yS,200,yS);
+  s+=T(207,yS-28,'SPD',{s:10})+T(207,yS-15,`${r.c.spdka}kA`,{s:10})+T(186,yS+4,'PE',{s:10,a:'end'});
+  // 인버터 쪽
+  const acN=cabName(r.cAc,'ac3');
+  if(one){
+    s+=tick(x,yB2+30)+T(x+22,yB2+28,cab1(acN),{s:10.5,a:'start'})+T(x+22,yB2+42,`(케이블트레이)${v.L3?' '+v.L3+'m':''}`,{s:10.5,a:'start'});
+    s+=Rc(x-52,yInv,104,34,{c:GR,w:1.6})+T(x,yInv+14,'INVERTER #1',{s:10})+T(x,yInv+28,`(${f1(r.ikw,0)}kW)`,{s:10});
+  } else {
+    const sp=130, xs=cols.map((_,i)=>x+(i-(cols.length-1)/2)*sp);
+    const yBus=655, yBr=700;
+    s+=Rc(x-3,yBus+1,6,yInv,{f:'#fff',c:'#fff',w:0}); // 아래 본선 지우기
+    s+=Ln(x,yM+12,x,yBus)+Ln(xs[0],yBus,xs[xs.length-1],yBus,{w:3});
+    cols.forEach((id,i)=>{
+      const cx=xs[i];
+      if(id==='…'){s+=T(cx,yBr+4,'⋯',{s:18});s+=T(cx,yInv+20,'⋯',{s:18});return;}
+      s+=Ln(cx,yBus,cx,yInv)+bV(cx,yBr);
+      s+=T(cx-14,yBr-6,'MCCB 4P',{s:9,a:'end'})+T(cx-14,yBr+6,`${afOf(r.acIn)}/${r.acIn}AT`,{s:9,a:'end'})+T(cx-14,yBr+18,`${r.kaMain??'—'}kA`,{s:9,a:'end'});
+      s+=tick(cx,yB2+30);
+      s+=Rc(cx-48,yInv,96,34,{c:GR,w:1.6})+T(cx,yInv+14,`INVERTER #${id}`,{s:10})+T(cx,yInv+28,`(${f1(r.ikw,0)}kW)`,{s:10});
+    });
+    const xl=xs[xs.length-1]+22;
+    s+=T(xl,yB2+28,cab1(acN),{s:10,a:'start'})+T(xl,yB2+42,`(케이블트레이)${v.L3?' '+v.L3+'m':''} · 인버터별 동일`,{s:10,a:'start'});
+  }
+  // NOTE
+  const nx=1000, ny=470;
+  s+=T(nx,ny-12,'▣ NOTE',{s:12,a:'start'});
+  s+=Rc(nx,ny,330,200,{w:1});
+  s+=etBar(nx+80,ny+30,56)+Ln(nx+108,ny+42,nx+108,ny+140,{c:MG,w:1.5});
+  s+=Ln(nx+138,ny+36,nx+200,ny+36,{c:RD})+T(nx+205,ny+40,'접지단자',{s:11,a:'start',c:GR});
+  s+=Ln(nx+112,ny+90,nx+200,ny+90,{c:RD})+T(nx+205,ny+94,'접지도체',{s:11,a:'start',c:GR});
+  s+=`<circle cx="${nx+108}" cy="${ny+150}" r="9" fill="none" stroke="#b08000" stroke-width="1.4"/><circle cx="${nx+100}" cy="${ny+158}" r="3" fill="#b08000"/><circle cx="${nx+116}" cy="${ny+158}" r="3" fill="#b08000"/><circle cx="${nx+108}" cy="${ny+143}" r="3" fill="#b08000"/>`;
+  s+=Ln(nx+120,ny+150,nx+200,ny+150,{c:RD})+T(nx+205,ny+154,'접지극',{s:11,a:'start',c:GR});
+  s+=T(nx+108,ny+182,`Ground  ${r.c.rg}Ω 이하`,{s:10,c:'#b08000'});
+  // 설비 개요
+  const ox=40, oy=880;
+  s+=T(ox,oy,'설비 개요',{s:11,b:true,a:'start'});
+  const stp={flat:'평지붕',slope:'경사지붕',wall:'벽면형',canopy:'주차장(캐노피)',ground:'지상형',etc:'기타'}[v.s_type]||'';
+  s+=T(ox,oy+18,`${stp?stp+' · ':''}모듈 ${r.modAll}장 · ${f1(r.kwp,2)}kWp  /  인버터 ${f1(r.ikw,1)}kW × ${n}대 = ${f1(r.kwInv,1)}kW  /  저압 3상 4선 380V 연계`,{s:10,a:'start'});
+  s+=T(ox,oy+34,`단락전류(계산): 연계점 ${f1(r.IA,2)}kA · 분전반 ${f1(r.IB,2)}kA  →  차단용량 표기 주 ${r.kaMain??'—'}kA / 분기 ${r.kaSub??'—'}kA`,{s:10,a:'start'});
+  if(r.asm.length||r.trDef.length) s+=T(ox,oy+50,'가정: '+[...r.asm,...r.trDef].join(', '),{s:10,a:'start',c:'#b7791f'});
+  // 표제란
+  const tx=780,ty=860,tw=590,th=120;
+  s+=Rc(tx,ty,tw,th);
+  s+=Ln(tx,ty+40,tx+tw,ty+40)+Ln(tx,ty+80,tx+tw,ty+80)+Ln(tx+110,ty,tx+110,ty+th)+Ln(tx+380,ty+80,tx+380,ty+th)+Ln(tx+460,ty+80,tx+460,ty+th);
+  s+=T(tx+55,ty+25,'현장명',{s:12,b:true})+T(tx+350,ty+25,v.s_name||'',{s:13});
+  s+=T(tx+55,ty+65,'도면명',{s:12,b:true})+T(tx+350,ty+65,'저압 연계 단선결선도',{s:13});
+  const today=new Date();const ds=`${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+  s+=T(tx+55,ty+105,'구분',{s:12,b:true})+T(tx+245,ty+105,'검토용 초안 (전기기술자 확인 필요)',{s:11,c:'#c62f2f'})+T(tx+420,ty+105,'작성일',{s:12,b:true})+T(tx+525,ty+105,ds,{s:12});
+  s+='</svg>';
+  return s;
+}
+
+/* ================= 감리 제출용: ACB반 (발전용량 큰 경우) ================= */
+function acbSym(x,cy){ // 인출형 ACB: 세로 차단기 + 위아래 ≫ 표시
+  const ch=(y,up)=>`<path d="M${x-6} ${y+(up?5:-5)} L${x} ${y} L${x+6} ${y+(up?5:-5)}" fill="none" stroke="#111" stroke-width="1.3"/><path d="M${x-6} ${y+(up?10:-10)} L${x} ${y+(up?5:-5)} L${x+6} ${y+(up?10:-10)}" fill="none" stroke="#111" stroke-width="1.3"/>`;
+  return `<rect x="${x-3}" y="${cy-30}" width="6" height="60" fill="#fff"/>`+ch(cy-28,true)+bV(x,cy)+ch(cy+28,false);
+}
+function ctSym(x,cy){ // 본선 위 변류기(코일)
+  return `<path d="M${x+2} ${cy-12} q10 4 0 8 q10 4 0 8 q10 4 0 8" fill="none" stroke="#111" stroke-width="1.3"/>`;
+}
+function node(x,y){return Rc(x-4,y-4,8,8,{w:1.2});}
+function draw2acb(r){
+  const v=r.v, c=r.c, W0=1400, H0=1000, GR='#1d8a4e', MG='#d61fd6', RD='#d42020';
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" font-family="Malgun Gothic, 맑은 고딕, sans-serif">`;
+  s+=Rc(10,10,W0-20,H0-20,{w:2});
+  const x=430, n=r.n, cols=n<=4?[...Array(n)].map((_,i)=>i+1):[1,2,'…',n];
+  const sp=130, xs=cols.map((_,i)=>x+(i-(cols.length-1)/2)*sp);
+  const bx1=90,bx2=1080,yW1=150,yW2=335,yB2=760,yBus=660,yBr=705,yInv=805;
+  const mc=cabName(r.cMain,'ac3'), ac=cabName(r.cAc,'ac3'), pe=r.peMain?sz(r.peMain):'—';
+  // 한전 전주 · COS · TR
+  s+=T(x,30,'한전 전주',{s:10});
+  s+=Ln(250,40,610,40,{c:'#4a5bd0',d:'9 5',w:1.4})+Ln(250,33,250,47,{w:1.2})+Ln(610,33,610,47,{w:1.2});
+  s+=`<path d="M${x+3} 22 L${x-5} 34 L${x+3} 34 L${x-4} 46" fill="none" stroke="#111" stroke-width="1.2"/>`;
+  s+=Ln(x,46,x,yInv);
+  s+=Rc(x-26,50,52,16,{w:1.6})+T(x,62,'C.O.S',{s:10,b:true});
+  s+=T(x+40,62,'「한전 분산형전원 연계기술기준」에 따름',{s:10,a:'start'});
+  s+=Rc(x-18,74,36,16)+T(x,86,'TR',{s:10});
+  s+=T(x+32,84,'KEPCO. LINE',{s:11,a:'start',c:RD})+T(x+32,98,'3Φ380V 60Hz',{s:10,a:'start'});
+  s+=T(x+32,112,`변압기 ${r.tkva}kVA · %Z ${r.tz}%${r.trDef.length?' (기본값)':''}`,{s:9,a:'start',c:'#777'});
+  const yb=97;
+  s+=Ln(180,yb,x+120,yb,{c:RD,d:'7 5',w:1.2})+`<circle cx="${x}" cy="${yb}" r="4" fill="#3cb043"/>`;
+  s+=T(150,yb-24,'한전공사분',{s:10})+T(150,yb-8,'⇧',{s:14,c:'#e08a00'})+T(150,yb+16,'⇩',{s:14,c:'#e08a00'})+T(150,yb+31,'태양광 공사분',{s:10});
+  s+=T(215,yb-4,'책임분계점',{s:10,c:RD,a:'start'})+T(x+124,yb+4,'TR 2차측 접속점',{s:10,c:RD,a:'start'});
+  s+=tick(x,125)+T(x+20,123,`${cab1(mc)}   선로긍장 : ${v.L4||'—'}m`,{s:10.5,a:'start'})+T(x+20,137,'(가공 인입 후 케이블트레이)',{s:10.5,a:'start'});
+  // 큰 상자
+  s+=Rc(bx1,yW1,bx2-bx1,yB2-yW1,{f:'none',w:1.2})+Ln(bx1,yW2,bx2,yW2,{w:1.2});
+  s+=Rc(bx1+12,yW1+10,64,22)+T(bx1+44,yW1+26,'WHM',{s:12});
+  s+=Rc(bx1+12,yW2+10,74,22)+T(bx1+49,yW2+26,'ACB반',{s:12});
+  // 한전 봉인 구조 (계량)
+  s+=Rc(200,yW1+10,440,170,{f:'none',c:RD,w:1.4})+T(208,yW1+26,'(한전 봉인 구조)',{s:10,a:'start'});
+  s+=`<circle cx="${x}" cy="${yW1+20}" r="3" fill="#111"/>`; // PEN 분기점
+  s+=`<circle cx="${x}" cy="${yW1+58}" r="3" fill="${RD}"/>`+Ln(x,yW1+58,x+130,yW1+58)+Ln(x+130,yW1+58,x+130,yW1+88);
+  s+=ctSym(x,yW1+104)+Ln(x+12,yW1+104,x+60,yW1+104)+Ln(x+60,yW1+104,x+60,yW1+95)+Ln(x+60,yW1+95,x+104,yW1+95);
+  s+=Rc(x+104,yW1+86,52,20,{w:1.6})+T(x+130,yW1+100,'WHM',{s:10.5});
+  s+=T(x+80,yW1+80,'CVV 6sq 7색선 사용',{s:9.5,a:'start'});
+  s+=T(x+130,yW1+126,'(송·수전 겸용, 한전 지급품)',{s:10})+T(x+130,yW1+140,'(3P4W 380/220V, 5(2.5)A)',{s:10});
+  s+=T(x-14,yW1+92,'CTx3',{s:10,a:'end'})+T(x-14,yW1+106,`${r.ct}A`,{s:10,a:'end',c:RD})+T(x-14,yW1+120,'0.5급, 15VA',{s:10,a:'end'})+T(x-14,yW1+134,'40In/1s',{s:10,a:'end'});
+  // ACB반: 상단 노드, PT, 계전기
+  const yTop=yW2+15;
+  s+=node(x,yTop)+Ln(x+4,yTop,740,yTop);
+  const yPT=420;
+  s+=node(x,yPT)+Ln(x+4,yPT,560,yPT);
+  s+=Rc(470,yPT-4,14,8)+T(477,yPT-10,'F',{s:9});
+  s+=`<path d="M505 ${yPT} q4 -8 8 0 q4 -8 8 0 M505 ${yPT+6} q4 8 8 0 q4 8 8 0" fill="none" stroke="#111" stroke-width="1.2"/>`;
+  s+=Rc(536,yPT-4,14,8)+T(543,yPT-10,'F(4A)',{s:9})+T(575,yPT-10,'PTT',{s:9});
+  s+=T(512,yPT-46,'3Ø PT',{s:10})+T(512,yPT-32,'380/√3 : 190/√3 V',{s:10})+T(512,yPT-18,'50VA',{s:9});
+  s+=Ln(560,yPT,610,yPT)+Ln(610,yPT,610,yPT+28);
+  const rx=548, ry=yPT+28;
+  s+=Rc(rx,ry,172,74,{w:1.3})+Ln(rx,ry+22,rx+172,ry+22,{w:1})+Ln(rx,ry+52,rx+172,ry+52,{w:1});
+  s+=T(rx+86,ry+15,'디지털 보호계전기 (계측 겸용)',{s:9.5})+T(rx+86,ry+36,'27, 59, 50/51, 67N, 81U, 81O',{s:9})+T(rx+86,ry+48,'81R (단독운전 검출 df/dt)',{s:9})+T(rx+86,ry+67,'조작전원 AC220V',{s:9,c:'#777'});
+  // 보호용 CT
+  const yCT=545;
+  s+=ctSym(x,yCT)+Ln(x+12,yCT+12,x+12,yCT+40)+Ln(x+12,yCT+40,x+70,yCT+40)+T(x+70,yCT+52,'',{});
+  s+=Ln(x+70,yCT+30,560,yCT+30)+Rc(555,yCT+25,22,10)+T(566,yCT+20,'CTT',{s:9})+Ln(577,yCT+30,660,yCT+30)+Ln(660,yCT+30,660,ry+74);
+  s+=Ln(x+70,yCT+40,x+70,yCT+30)+gnd(x+90,yCT+40).replace(/x/,'x');
+  s+=T(x-14,yCT-6,'CTx3',{s:10,a:'end'})+T(x-14,yCT+8,`${r.ct}A`,{s:10,a:'end'})+T(x-14,yCT+22,'5P10, 15VA',{s:10,a:'end'});
+  // ACB
+  const yA=612;
+  s+=acbSym(x,yA);
+  s+=T(x+22,yA-8,'ACB 4P',{s:10.5,a:'start'})+T(x+22,yA+6,`${r.mIn}AT 690V`,{s:10.5,a:'start'})+T(x+22,yA+20,`${r.kaACB??'—'}kA`,{s:10.5,a:'start'});
+  // SPD + 외부분리기
+  const yS=yBus-8;
+  s+=node(x,yS-14)+Ln(x-4,yS-14,300,yS-14)+bH(300,yS-14)+Ln(290,yS-14,200,yS-14,{c:MG,w:1.4});
+  s+=T(300,yS-34,'SPD 외부분리기',{s:9.5})+T(300,yS+2,`${c.spdat}A`,{s:9});
+  s+=Rc(160,yS-22,36,16)+T(178,yS-10,'SPD',{s:9})+T(178,yS+8,`${c.spdka}kA`,{s:9.5})+Ln(160,yS-14,140,yS-14)+Ln(140,yS-22,140,yS-6,{w:1.6})+Ln(136,yS-18,136,yS-10,{w:1.2});
+  // 모선과 분기
+  s+=Rc(x-3,yBus+2,6,yInv-yBus,{f:'#fff',c:'#fff',w:0});
+  s+=Ln(xs[0],yBus,xs[xs.length-1],yBus,{w:3})+node(x,yBus);
+  cols.forEach((id,i)=>{
+    const cx=xs[i];
+    if(id==='…'){s+=T(cx,yBr+4,'⋯',{s:18})+T(cx,yInv+22,'⋯',{s:18});return;}
+    s+=Ln(cx,yBus,cx,yInv)+bV(cx,yBr);
+    s+=T(cx+14,yBr-14,'MCCB 4P',{s:9,a:'start'})+T(cx+14,yBr-2,`${afOf(r.acIn)}AF/${r.acIn}AT`,{s:9,a:'start'})+T(cx+14,yBr+10,`${r.kaMain??'—'}kA`,{s:9,a:'start'});
+    s+=tick(cx,yB2+18);
+    s+=Rc(cx-26,yInv,52,30,{c:'#111',w:1.3})+Ln(cx-26,yInv+30,cx+26,yInv,{w:0.8})+T(cx-12,yInv+13,'~',{s:12})+T(cx+12,yInv+26,'=',{s:11});
+    s+=T(cx,yInv+46,`NO.${id} INV.`,{s:10})+T(cx,yInv+59,`3Ø4W 380V ${f0(r.ikw)}kW`,{s:9.5});
+  });
+  s+=T(xs[xs.length-1]+40,yB2+18,`${cab1(ac).replace('TFR-CV ','TFR-CV ')} × ${n}대분`,{s:10,a:'start'})+T(xs[xs.length-1]+40,yB2+32,`(케이블트레이)${v.L3?' '+v.L3+'m':''}`,{s:10,a:'start'});
+  // 소내 분전 (오른쪽 세로선에서 가지 → 표)
+  const xh=740, tx=830, kS=r.kaSub??'—';
+  const nH=(r.hkw?1:0)+2;
+  s+=Ln(xh,yTop,xh,yTop+190+32+(nH-1)*22+11)+bV(xh,yTop+70);
+  s+=T(xh-14,yTop+57,'MCCB 4P',{s:9.5,a:'end'})+T(xh-14,yTop+70,'50AF/30AT',{s:9.5,a:'end'})+T(xh-14,yTop+83,`${kS}kA`,{s:9.5,a:'end'});
+  const tbl=(y,title,rows)=>{
+    const W1=90, cw=34;
+    let t=Rc(tx,y,W1,32)+T(tx+W1/2,y+20,'부하 이름',{s:9.5})+Rc(tx+W1,y,cw*4,16)+T(tx+W1+cw*2,y+12,title,{s:9.5});
+    ['P','AF','AT','kA'].forEach((h,j)=>{t+=Rc(tx+W1+cw*j,y+16,cw,16)+T(tx+W1+cw*j+cw/2,y+28,h,{s:9});});
+    rows.forEach((rw,i)=>{const yy=y+32+i*22;
+      t+=Rc(tx,yy,W1,22)+T(tx+W1/2,yy+15,rw[0],{s:9.5});
+      ['2','30',rw[1],String(kS)].forEach((val,j)=>{t+=Rc(tx+W1+cw*j,yy,cw,22)+T(tx+W1+cw*j+cw/2,yy+15,val,{s:9.5});});
+      t+=`<circle cx="${xh}" cy="${yy+11}" r="2.4" fill="#111"/>`+Ln(xh,yy+11,tx,yy+11)+bH(xh+44,yy+11);
+    });
+    return t;
+  };
+  s+=tbl(yTop+110,'MCCB',[['조작 전원','15']]);
+  const rows2=[]; if(r.hkw) rows2.push(['소내 부하',String(r.hIn)]); rows2.push(['접속반·감시','20'],['콘센트(2구)','20']);
+  s+=tbl(yTop+190,'ELB',rows2);
+  // PEN · E.T
+  const etX=990, etY=735;
+  s+=Ln(x,yW1+20,1068,yW1+20,{c:GR,w:1.4})+Ln(1068,yW1+20,1068,etY,{c:GR,w:1.4});
+  s+=`<text x="1094" y="${(yW1+etY)/2}" font-size="10" transform="rotate(90 1094 ${(yW1+etY)/2})" text-anchor="middle">PEN (TFR-GV ${pe}sq)</text>`;
+  s+=etBar(etX,etY,80)+T(etX+40,etY+26,'E.T',{s:10});
+  s+=Ln(etX+80,etY+6,1110,etY+6,{c:GR})+Ln(1110,etY+6,1110,etY+30,{c:GR})+gnd(1110,etY+30);
+  s+=T(1124,etY+38,`PE (TFR-GV ${pe}sq)`,{s:9.5,a:'start'})+T(1124,etY+52,`기초접지극 ${c.rg}Ω 이하`,{s:9.5,a:'start'});
+  // NOTE
+  const nx=1110, ny=470;
+  s+=T(nx,ny-10,'▣ NOTE',{s:11,a:'start'})+Rc(nx,ny,260,190,{w:1});
+  s+=etBar(nx+60,ny+28,50)+Ln(nx+85,ny+40,nx+85,ny+130,{c:MG,w:1.4});
+  s+=Ln(nx+112,ny+34,nx+170,ny+34,{c:RD})+T(nx+175,ny+38,'접지단자',{s:10,a:'start',c:GR});
+  s+=Ln(nx+90,ny+85,nx+170,ny+85,{c:RD})+T(nx+175,ny+89,'접지도체',{s:10,a:'start',c:GR});
+  s+=`<circle cx="${nx+85}" cy="${ny+142}" r="9" fill="none" stroke="#b08000" stroke-width="1.4"/><circle cx="${nx+78}" cy="${ny+149}" r="3" fill="#b08000"/><circle cx="${nx+92}" cy="${ny+149}" r="3" fill="#b08000"/><circle cx="${nx+85}" cy="${ny+135}" r="3" fill="#b08000"/>`;
+  s+=Ln(nx+96,ny+142,nx+170,ny+142,{c:RD})+T(nx+175,ny+146,'접지극',{s:10,a:'start',c:GR})+T(nx+85,ny+174,`Ground  ${c.rg}Ω 이하`,{s:9.5,c:'#b08000'});
+  // 설비 개요 · 표제란
+  const ox=40, oy=905;
+  s+=T(ox,oy,'설비 개요',{s:11,b:true,a:'start'});
+  s+=T(ox,oy+17,`모듈 ${r.modAll}장 · ${f1(r.kwp,2)}kWp / 인버터 ${f1(r.ikw,1)}kW × ${n}대 = ${f1(r.kwInv,1)}kW / 저압 3상 4선 380V 연계 (ACB반)`,{s:9.5,a:'start'});
+  s+=T(ox,oy+32,`단락전류(계산): 연계점 ${f1(r.IA,2)}kA · ACB반 ${f1(r.IB,2)}kA → ACB ${r.kaACB??'—'}kA / 분기 ${r.kaMain??'—'}kA`,{s:9.5,a:'start'});
+  if(r.asm.length||r.trDef.length) s+=T(ox,oy+47,'가정: '+[...r.asm,...r.trDef].join(', '),{s:9.5,a:'start',c:'#b7791f'});
+  const tx2=780,ty=860,tw=590,th=120;
+  s+=Rc(tx2,ty,tw,th);
+  s+=Ln(tx2,ty+40,tx2+tw,ty+40)+Ln(tx2,ty+80,tx2+tw,ty+80)+Ln(tx2+110,ty,tx2+110,ty+th)+Ln(tx2+380,ty+80,tx2+380,ty+th)+Ln(tx2+460,ty+80,tx2+460,ty+th);
+  s+=T(tx2+55,ty+25,'현장명',{s:12,b:true})+T(tx2+350,ty+25,v.s_name||'',{s:13});
+  s+=T(tx2+55,ty+65,'도면명',{s:12,b:true})+T(tx2+350,ty+65,'송·수전설비 단선결선도 (A3)',{s:13});
+  const today=new Date();const ds=`${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+  s+=T(tx2+55,ty+105,'구분',{s:12,b:true})+T(tx2+245,ty+105,'검토용 초안 (전기기술자 확인 필요)',{s:11,c:'#c62f2f'})+T(tx2+420,ty+105,'작성일',{s:12,b:true})+T(tx2+525,ty+105,ds,{s:12});
+  return s+'</svg>';
+}
+
+/* ================= 선정표 ================= */
+function selTable(r){
+  const rows=[];
+  const vd=cb=>cb&&cb.ok?(cb.pct===null?'길이 없음':`${f1(cb.pct,2)}% / ${cb.lim}%`):'—';
+  const ok=cb=>cb&&cb.ok&&!cb.bad?'<span class="ok">적합</span>':'<span class="ng">확인</span>';
+  const vdS=r.multi?r.G.map(g=>`묶음${g.k} ${vd(g.cStr)}`).join('<br>'):vd(r.cStr);
+  rows.push(['모듈 → '+(r.useCB?'접속반':'인버터')+(r.multi?' (묶음 공통)':''),`${f1(num(r.v.m_imp),1)} A`,r.fuse?`직류 퓨즈 ${r.fuse}A (${r.fuseSrc}) / DC${r.dcV}V`:(r.useCB?'직류 퓨즈 범위 밖 — 확인':'인버터 내장 직류 개폐기'),cabName(r.cStr,'str'),r.cStr.ok?f0(r.cStr.Iz)+' A':'—',vdS,ok(r.cStr)]);
+  if(r.useCB) r.G.forEach(g=>rows.push(['접속반 → 인버터'+(r.multi?` (묶음${g.k})`:''),`${f1(g.P*num(r.v.m_imp),1)} A`,`직류차단기 2P ${g.dcIn}A / DC${r.dcV}V`,cabName(g.cDc,'dc'),g.cDc.ok?f0(g.cDc.Iz)+' A':'—',vd(g.cDc),ok(g.cDc)]));
+  rows.push(['인버터 → 집합반',`${f1(r.Iac,1)} A`,`MCCB ${r.ph3?'4P':'2P'} ${afOf(r.acIn)}AF/${r.acIn}AT ${r.kaMain??'—'}kA`,cabName(r.cAc,r.ph3?'ac3':'ac1'),r.cAc.ok?f0(r.cAc.Iz)+' A':'—',vd(r.cAc),ok(r.cAc)]);
+  rows.push([(r.acb?'ACB반':'집합반')+' → '+(r.hv?'변압기':'연계점'),`${f1(r.Itot,1)} A`,r.acb?`ACB 4P ${r.mIn}AT 690V ${r.kaACB??'—'}kA`:`MCCB ${r.sys3?'4P':'2P'} ${r.mIn?afOf(r.mIn):'—'}AF/${r.mIn??'—'}AT ${r.kaMain??'—'}kA`,cabName(r.cMain,r.sys3?'ac3':'ac1'),r.cMain.ok?f0(r.cMain.Iz)+' A':'—',vd(r.cMain),ok(r.cMain)]);
+  if(r.hkw) rows.push(['집합반 → 소내 분전반',`${f1(r.Ih,1)} A`,`MCCB 4P ${afOf(r.hMccb)}AF/${r.hMccb}AT ${r.kaSub??'—'}kA<br>→ ELB 2P ${afOf(r.hIn,true)}AF/${r.hIn}AT ${r.kaSub??'—'}kA`,cabName(r.cH,'ac1'),r.cH.ok?f0(r.cH.Iz)+' A':'—',vd(r.cH),ok(r.cH)]);
+  if(r.acb){
+    rows.push(['보호계전기','—','디지털 보호계전기 (계측 겸용)','27·59·50/51·67N·81U·81O·81R','—','—','한전 연계기준']);
+    rows.push(['계기용 변압기','—',`3Ø PT 380/√3 : 190/√3 V, 퓨즈 F(4A), PTT`,'—','—','—','—']);
+    rows.push(['보호용 변류기','—',`CTx3 ${r.ct}A 5P10, 15VA, CTT`,'—','—','—','—']);
+    rows.push(['소내 분전','—',`MCCB 4P 50AF/30AT ${r.kaSub??'—'}kA → 조작전원 MCCB 2P 30AF/15AT, ELB 2P (소내·접속반·콘센트)`,'—','—','—','—']);
+  }
+  rows.push(['한전 계량기','—',`CT비 ${r.ct} (회사 기준표, 발전용량 ${f1(r.baseKw,1)}kW)`,'—','—','—','—']);
+  rows.push(['서지보호기 (교류)','—',`MCCB 4P ${afOf(r.c.spdat)}AF/${r.c.spdat}AT ${r.kaSub??'—'}kA`,`SPD ${r.c.spdka}kA`,'—','—','—']);
+  rows.push(['접지','—','접지단자대(E.T)',`TFR-GV ${r.peMain?sz(r.peMain):'—'}sq`,'—',`접지저항 ${r.c.rg}Ω 이하`,'—']);
+  if(r.hv) rows.push(['변압기 → 한전',`${f1(r.I22,1)} A`,'진공차단기 25.8kV 12.5kA, 피뢰기 18kV','CNCV-W 60㎟/1C × 3','—','—','한전 협의']);
+  let h=`<table><tr><th>구간</th><th>동작 전류</th><th>보호장치</th><th>케이블</th><th>허용전류</th><th>전압강하/허용</th><th>판정</th></tr>`;
+  h+=rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i===0||i===2||i===3?'l':''}">${c}</td>`).join('')}</tr>`).join('');
+  h+='</table>';
+  h+=`<table style="margin-top:12px;max-width:760px"><tr><th>단락전류 위치</th><th>계산값</th><th>계산상 필요</th></tr>
+   <tr><td class="l">① ${r.hv?'변압기 저압측':'연계점 (변압기 2차)'}</td><td>${f1(r.IA,2)} kA</td><td>${r.kaA??'—'} kA 이상</td></tr>
+   <tr><td class="l">② 집합반 (인버터 기여분 포함)</td><td>${f1(r.IB,2)} kA</td><td>${r.kaB??'—'} kA 이상</td></tr></table>
+   <p class="why">표기 차단용량: 주·인버터 차단기 ${r.kaMain??'—'}kA, 소내·서지 차단기 ${r.kaSub??'—'}kA (계산값과 기준값 최소 차단용량 중 큰 값)</p>`;
+  h+=`<p class="why" style="margin-top:10px">${r.ratio>105?'<span class="ng">모듈 용량이 인버터의 105%를 넘습니다.</span> ':''}`+
+     `최저기온 개방전압 ${f1(r.vocMax,0)}V${r.v.i_vmax?` (인버터 최대 ${r.v.i_vmax}V)`:''} · 접속반 ${r.useCB?'사용':'미사용'}`+
+     ((r.asm.length||r.trDef.length)?` · 가정: ${[...r.asm,...r.trDef].join(', ')}`:'')+'</p>';
+  return h;
+}
+
+/* ================= 쉽게 풀어 보기 (계산 과정 단계별) ================= */
+const EZ=(o)=>`<div class="ez">`+
+  (o.what?`<p><b>이 단계에서 정하는 것</b><br>${o.what}</p>`:'')+
+  (o.why?`<p><b>왜 필요한가</b><br>${o.why}</p>`:'')+
+  (o.hand?`<p><b>손으로 계산하는 순서</b></p><ol>${o.hand.map(x=>`<li>${x}</li>`).join('')}</ol>`:'')+
+  (o.draw?`<p><b>도면에 적는 곳</b><br>${o.draw}</p>`:'')+
+  (o.miss?`<p><b>자주 틀리는 점</b></p><ul>${o.miss.map(x=>`<li>${x}</li>`).join('')}</ul>`:'')+`</div>`;
+const EASY={
+ 1:EZ({what:'모듈을 모두 몇 장, 몇 kW 붙였는지 합쳐 보고, 인버터 크기와 잘 맞는지 확인합니다.',
+  why:'인버터는 모듈이 만든 전기를 받아 넘겨주는 "펌프"라고 생각하면 됩니다. 수도꼭지(모듈)를 펌프 능력보다 너무 많이 달면 펌프가 다 넘기지 못해 버려지는 물(전기)이 생깁니다. 그래서 모듈 용량이 인버터 용량의 105%를 넘지 않게 맞춥니다.',
+  hand:['묶음마다 직렬 수 × 병렬 수 = 인버터 1대당 모듈 장수','장수 × 인버터 대수 = 전체 장수','전체 장수 × 모듈 출력(W) ÷ 1000 = 모듈 용량(kWp)','모듈 용량 ÷ 인버터 용량 합계 × 100 = 비율(%) → 105% 이하인지 확인'],
+  draw:'② 일람도의 어레이(파란 모듈 그림) 아래에 "17직렬 × 3병렬 (51장, 30.09kWp)"처럼 적고, 도면 위쪽 제목줄에 전체 용량을 적습니다.',
+  miss:['모듈 W를 kW로 바꿀 때 1000으로 나누는 것을 빠뜨림','인버터가 여러 대인데 1대 용량과 비교함']}),
+ 2:EZ({what:'스트링(모듈을 일렬로 이은 한 줄)의 전압이 인버터가 견딜 수 있는 범위 안인지 확인합니다.',
+  why:'모듈을 직렬로 이으면 건전지를 일렬로 끼운 것처럼 전압이 더해집니다. 모듈은 추운 날 아침에 전압이 가장 높게 나오는데, 이때 인버터 최대 입력전압을 넘으면 인버터가 고장 납니다. 그래서 그 지역에서 가장 추운 날(설계기준온도)을 기준으로 계산합니다. 반대로 더운 날에는 전압이 내려가는데, 너무 낮으면 인버터가 일을 시작하지 못하므로 최대출력추종 범위 안에 드는지도 봅니다.',
+  hand:['온도 차 = 설계기준온도 − 25 (예: −15 − 25 = −40)','변화율 = 온도 차 × 온도계수 ÷ 100 (예: −40 × −0.25 ÷ 100 = +0.10, 즉 10% 올라감)','추운 날 모듈 1장 전압 = 개방전압 × (1 + 변화율)','스트링 최고 전압 = 위 값 × 직렬 수 → 인버터 최대 입력전압 이하인지 확인','더운 날(셀 70℃) 동작 전압도 같은 방법으로 구해 최대출력추종 최저전압 이상인지 확인'],
+  draw:'감리 도면에는 직접 적지 않고, 검토표 "접속함 / 입력 전압" 행에 계산식과 [적정]을 적습니다.',
+  miss:['온도계수는 음수(−)인데 부호를 빼고 계산해 전압이 내려가게 나옴','설계기준온도를 너무 따뜻하게 잡음','직렬 수가 다른 줄을 한 입력에 같이 묶음']}),
+ 3:EZ({what:'스트링마다 넣는 직류 퓨즈 크기와, 모듈에서 접속반(또는 인버터)까지 가는 직류 케이블 굵기를 정합니다.',
+  why:'여러 줄을 병렬로 묶어 두면, 한 줄이 고장 났을 때 다른 줄들의 전기가 그 줄로 거꾸로 몰려 들어 모듈이 탈 수 있습니다. 퓨즈가 이때 끊어 줍니다. 퓨즈가 너무 작으면 평소에도 끊어지고(그래서 단락전류의 1.5배보다 크게), 너무 크면 사고 때 안 끊어집니다(그래서 2.4배보다 작고 모듈의 최대 직렬 퓨즈 정격 이하). 케이블은 퓨즈보다 튼튼해야 사고 때 케이블이 아니라 퓨즈가 먼저 끊어집니다.<br><br><b>허용전류</b>는 케이블이 너무 뜨거워지지 않고 계속 흘릴 수 있는 전류입니다. 덕트 안처럼 열이 잘 안 빠지는 곳에 깔면 작아지고, 공기 중 트레이에 깔면 커집니다. 그래서 같은 굵기라도 포설 방법마다 표의 값이 다릅니다.<br><br><b>전압강하</b>는 긴 호스로 물을 보내면 끝에서 수압이 떨어지는 것과 같습니다. 케이블이 길고 가늘수록 전압이 떨어져 그만큼 전기가 손실되므로, 길이에 따라 허용 %를 정해 둡니다.',
+  hand:['퓨즈 하한 = 단락전류 × 1.5, 상한 = 단락전류 × 2.4','표준 퓨즈(10·12·15·16·20·25·30·32A) 중 하한보다 크고 상한·모듈 최대 퓨즈 정격 이하인 가장 작은 값','케이블이 견뎌야 할 전류 = 퓨즈 정격 (퓨즈가 없으면 단락전류 × 1.25)','허용전류 표에서 포설 방법 열을 보고, 위 전류보다 큰 가장 가는 굵기','전압강하 = 35.6 × 길이 × 전류 ÷ (1000 × 굵기), 전압강하율 = 전압강하 ÷ 스트링 전압 × 100 → 허용 % 이내인지 확인'],
+  draw:'② 일람도의 모듈 → 접속반(인버터) 선 위에 케이블 규격(예: H1Z2Z2-K 4sq × 2L), 아래에 길이와 회로 수를 적고, 접속반 안 퓨즈 옆에 "퓨즈 25A × 줄 수"를 적습니다. 검토표 "DC 퓨즈", "DC 케이블" 행에도 적습니다.',
+  miss:['퓨즈를 모듈 최대 직렬 퓨즈 정격보다 크게 고름','공기 중(E) 허용전류로 봐서 덕트 포설인데 가늘게 고름','길이를 왕복이 아니라 편도로 넣어야 하는데 헷갈림 (공식의 35.6에 왕복이 이미 들어 있으므로 편도 길이를 넣습니다)']}),
+ 4:EZ({what:'접속반에서 여러 스트링을 모은 뒤 인버터로 보내는 직류 차단기와 케이블을 정합니다.',
+  why:'접속반은 여러 줄을 한곳에 모으는 분전함입니다. 모으면 전류가 줄 수만큼 더해지므로 나가는 쪽 케이블과 차단기는 더 커야 합니다. 직류 차단기는 점검할 때 전기를 끊는 스위치 역할도 합니다.',
+  hand:['나가는 동작 전류 = 병렬 수 × 최대출력 전류','차단기 기준 = 병렬 수 × 단락전류 × 1.25 → 그보다 큰 표준 정격','케이블 허용전류 > 차단기 정격인 굵기, 전압강하 확인'],
+  draw:'② 일람도 접속반 상자 안 차단기 기호 위에 "DC 100A", 접속반 → 인버터 선 위에 케이블 규격을 적습니다.',
+  miss:['직렬 수가 다른 묶음을 접속반 안에서 하나로 합쳐 버림 (묶음마다 따로 내보내야 함)']}),
+ 5:EZ({what:'인버터가 교류로 바꿔 내보내는 전류를 구하고, 인버터마다 다는 차단기와 분전반까지 가는 케이블을 정합니다.',
+  why:'3상 전기는 전선 세 가닥이 힘을 나눠 운반합니다. 그래서 전력을 전압으로 바로 나누지 않고 √3(약 1.732)을 함께 곱한 값으로 나눕니다. 차단기는 평소 전류에서는 안 떨어지고 과전류일 때만 떨어지도록, 평소 전류에 여유율을 곱한 것보다 조금 크게 고릅니다. 차단기는 정해진 크기(15·20·30·40·50·60·75·100·125A …)로만 나오므로 계산값보다 큰 것 중 가장 작은 것을 고릅니다. 3상 4선(R·S·T·중성선)이라 중성선까지 같이 끊는 4극(4P)을 씁니다.',
+  hand:['정격전류 = 용량(kW) × 1000 ÷ (1.732 × 380)','차단기 기준 = 정격전류 × 교류 여유율(1.15)','표준 정격에서 기준보다 큰 가장 작은 값 = AT, 그 AT를 담는 몸체 = AF','케이블: 허용전류 > AT, 전압강하 = 30.8 × 길이 × 전류 ÷ (1000 × 굵기) ÷ 380 × 100'],
+  draw:'감리 도면에서 인버터가 1대면 본선의 MCCB 하나로, 여러 대면 아래쪽 모선에서 갈라진 MCCB들로 그리고 "MCCB 4P 125/75AT 14kA"처럼 적습니다. 분전반 아래 케이블 표시 옆에 "TFR-CV 4/C - 16sq × 1L (케이블트레이)"를 적습니다.',
+  miss:['√3을 빼먹어 전류가 1.7배 크게 나옴','AF와 AT를 헷갈림 (125/75AT = 125AF 몸체에 75A 정격)','3상 4선인데 3P 차단기로 표기']}),
+ 6:EZ({what:'인버터들을 모두 합친 전류로 주 차단기를 정하고, 분전반에서 한전 연계점까지 들어오는 인입 케이블을 정합니다. 굵은 케이블 하나 대신 여러 회로로 나눌지도 여기서 정합니다.',
+  why:'전류가 커지면 케이블이 매우 굵어져 구부리거나 단자에 물리기 어렵습니다. 그래서 가는 케이블 여러 회로로 나누기도 하는데, 나란히 깔린 케이블끼리 서로 열을 주고받아 한 가닥이 혼자 있을 때보다 조금 덜 흘려야 합니다. 이 줄어드는 비율이 <b>감소계수</b>입니다(예: 덕트 2회로 0.8). 지중은 회로마다 관로를 하나씩 더 묻어야 하니 회로 수를 줄이는 쪽이, 트레이는 가는 케이블 여러 회로가 다루기 쉬워 그쪽이 유리합니다.<br><br><b>CT(변류기)</b>: 전류가 크면 계량기에 직접 넣을 수 없어서 일정 비율로 줄여 잽니다. "200/5"는 200A를 5A로 줄여 잰다는 뜻입니다.',
+  hand:['합계 전류 = 인버터 1대 전류 × 대수','주 차단기 = 합계 × 1.15보다 큰 표준값','회로 조합 허용전류 = 표 값 × 회로 수 × 감소계수 → 차단기 정격보다 큰 조합을 모두 찾음','그중 총 굵기(굵기 × 회로 수)가 작고, 공사방법에 맞는(지중은 회로 적게, 트레이는 가늘게) 조합을 고름','발전용량으로 CT비 표에서 해당 값 찾기'],
+  draw:'감리 도면 책임분계점 아래 케이블 표시 옆에 "TFR-CV 4/C - 16sq × 1L 선로긍장 : 5m"과 "(가공 인입 후 케이블트레이)"를 적고, 계량함 WHM 옆에 CT비를 적습니다.',
+  miss:['여러 회로로 나눌 때 감소계수를 빼먹음','150kW 이상인데 지중 인입 원칙을 확인하지 않음','300kW 이상인데 MCCB로 그림 (ACB + 보호계전기)']}),
+ 7:EZ({what:'발전소 안에서 쓰는 전기(감시장치, 조명, 콘센트)를 위한 회로를 정합니다.',
+  why:'발전소도 자기가 쓰는 전기가 필요합니다. 콘센트는 사람 손이 닿으므로 감전을 막는 누전차단기(ELB)를 꼭 넣습니다. 분전반에서는 먼저 배선용차단기(MCCB)로 나누고 그 뒤에 누전차단기를 둡니다.',
+  hand:['부하 전류 = 부하(kW) × 1000 ÷ (220 × 역률 0.9)','누전차단기 = 부하 전류 × 1.15보다 큰 표준값 (최소 20A)','앞단 배선용차단기 = 누전차단기보다 한 단계 위 (최소 30A)','케이블: 단상 2선 전압강하 = 35.6 × 길이 × 전류 ÷ (1000 × 굵기) ÷ 220 × 100'],
+  draw:'감리 도면 연계분전반 안, 본선에서 점(●)으로 오른쪽에 가지를 뽑아 MCCB → ELB → "콘센트 전원 AC220V" 순서로 그립니다.',
+  miss:['콘센트 회로에 누전차단기를 빼먹음']}),
+ 8:EZ({what:'전선끼리 맞닿는 사고(단락)가 났을 때 흐르는 전류를 구하고, 차단기가 그걸 끊을 수 있는 크기(차단용량, kA)인지 정합니다.',
+  why:'전선끼리 붙으면 저항이 거의 0이 되어 평소의 수십 배 전류가 순간적으로 흐릅니다. 이 전류의 크기는 변압기가 정합니다. %임피던스가 4%인 변압기는 정격전류의 100 ÷ 4 = 25배까지 흘릴 수 있습니다. 차단기가 이 전류를 못 끊으면 차단기 자체가 터지므로, 차단용량이 단락전류보다 커야 합니다. 변압기에서 멀어질수록 케이블 저항이 더해져 단락전류가 줄어듭니다.',
+  hand:['변압기 정격전류 = kVA ÷ (1.732 × 0.38)','변압기 2차 단락전류 ≈ 정격전류 × 100 ÷ %임피던스 (예: 300kVA·4% → 455.8 × 25 = 11.4kA)','분전반까지 케이블이 있으면 조금 줄어듦 (이 페이지는 저항을 더해 정확히 계산)','표준 차단용량(2.5·5·7.5·10·14·18·25·35·50kA) 중 단락전류보다 큰 값'],
+  draw:'차단기 이름 뒤에 "14kA"처럼 적습니다. 예: MCCB 4P 125/75AT 14kA.',
+  miss:['한전 변압기 값을 모를 때 그냥 비워 둠 (기본값 300kVA·4% 같은 가정을 쓰고 표시)']}),
+ 9:EZ({what:'접지선(보호도체) 굵기, 접지저항, 서지보호기를 정합니다.',
+  why:'<b>접지</b>는 누전된 전기가 사람 몸 대신 땅으로 빠져나가는 길입니다. 길이 넓고(굵기) 땅과 잘 통할수록(접지저항이 낮을수록) 안전합니다. 보호도체 굵기는 상도체 굵기에 맞춰 정해진 규칙이 있습니다. <b>서지보호기</b>는 번개나 갑작스러운 고전압이 들어오면 그걸 땅으로 흘려 기기를 지키는, 피뢰침 같은 장치입니다. 서지보호기가 고장 나 단락되면 앞의 전용 차단기만 떨어지게 해서 발전은 계속되게 합니다.',
+  hand:['상도체 16sq 이하 → 보호도체도 같은 굵기','16sq 초과 35sq 이하 → 16sq','35sq 초과 → 상도체의 절반 (표준 굵기로 올림)'],
+  draw:'감리 도면에서 초록선으로 PEN → 접지단자대(E.T) → 접지, 그 옆에 "PE (TFR-GV 16sq) 100Ω 이하". 서지보호기는 본선에서 왼쪽 가지로 MCCB → SPD → PE(분홍선). 오른쪽 NOTE에 접지단자 → 접지도체 → 접지극.',
+  miss:['보호도체를 상도체와 상관없이 가늘게 적음','서지보호기 앞 전용 차단기를 빼먹음']}),
+};
+
+/* ================= 전기 기초 한 장 정리 ================= */
+function basicsHTML(){return `
+<h2>전기 기초 한 장 정리</h2>
+<p>결선도 계산에 나오는 말들을 물에 비유해 정리했습니다. 이것만 알면 아래 단계들을 따라갈 수 있습니다.</p>
+<table>
+<tr><th style="width:16%">말</th><th style="width:44%">뜻</th><th>물로 비유하면</th></tr>
+<tr><td>전압 (V, 볼트)</td><td class="l">전기를 밀어내는 힘</td><td class="l">수압</td></tr>
+<tr><td>전류 (A, 암페어)</td><td class="l">1초에 흐르는 전기의 양</td><td class="l">1초에 흐르는 물의 양</td></tr>
+<tr><td>전력 (W, 와트)</td><td class="l">전압 × 전류. 실제로 하는 일의 양</td><td class="l">수압 × 물의 양 = 물레방아를 돌리는 힘</td></tr>
+<tr><td>저항</td><td class="l">전기가 흐르기 어려운 정도. 케이블이 길고 가늘수록 큼</td><td class="l">호스가 길고 가늘수록 물이 잘 안 나감</td></tr>
+<tr><td>전압강하</td><td class="l">케이블 저항 때문에 끝에서 전압이 떨어지는 것</td><td class="l">긴 호스 끝에서 수압이 약해짐</td></tr>
+<tr><td>직렬</td><td class="l">일렬로 잇기. 전압이 더해지고 전류는 그대로</td><td class="l">펌프를 일렬로 이어 수압을 키움</td></tr>
+<tr><td>병렬</td><td class="l">나란히 잇기. 전류가 더해지고 전압은 그대로</td><td class="l">호스를 여러 개 나란히 놓아 물의 양을 늘림</td></tr>
+<tr><td>직류 (DC)</td><td class="l">한 방향으로만 흐르는 전기. 모듈이 만드는 전기</td><td class="l">한 방향으로 흐르는 물길</td></tr>
+<tr><td>교류 (AC)</td><td class="l">방향이 1초에 60번 바뀌는 전기. 한전 선로의 전기. 인버터가 직류를 교류로 바꿈</td><td class="l">앞뒤로 출렁이며 힘을 전하는 물</td></tr>
+<tr><td>3상 4선</td><td class="l">교류 전선 3가닥(R·S·T)이 시간을 나눠 번갈아 힘을 전하고, 중성선(N) 1가닥이 기준 역할. 선 사이 380V, 선과 중성선 사이 220V</td><td class="l">피스톤 세 개가 번갈아 미는 펌프</td></tr>
+<tr><td>단락</td><td class="l">전선끼리 맞닿아 저항이 0에 가까워져 엄청난 전류가 흐르는 사고</td><td class="l">댐이 터져 물이 한꺼번에 쏟아짐</td></tr>
+<tr><td>차단기</td><td class="l">정해진 전류보다 많이 흐르면 스스로 끊어지는 장치</td><td class="l">물이 넘치면 자동으로 잠기는 밸브</td></tr>
+<tr><td>접지</td><td class="l">새어 나온 전기가 땅으로 빠지는 길</td><td class="l">넘친 물이 빠지는 배수구</td></tr>
+</table>
+<div class="f">자주 쓰는 공식
+전력(W) = 전압(V) × 전류(A)                        … 직류, 단상
+3상 전류(A) = 전력(W) ÷ (1.732 × 380)               … 3상 (1.732 = √3)
+kW = W ÷ 1000,   kWp = 모듈 용량(햇빛이 가장 좋을 때 기준)</div>`;}
+
+/* ================= 따라 그리기 실습 (입력값 기준) ================= */
+function practiceHTML(r){
+  if(!r) return `<h2>따라 그리기 실습</h2><p class="why">① 사양 입력을 채우면(또는 "예시값 채우기"를 누르면) 그 값으로 처음부터 도면 완성까지 따라가는 실습이 여기에 만들어집니다.</p>`;
+  const v=r.v, c=r.c, g0=r.G[0], mc=cabName(r.cMain,'ac3'), ac=cabName(r.cAc,'ac3');
+  const st=[];
+  st.push(['사양서에서 값 옮겨 적기',`모듈: 출력 ${v.m_pmax}W, 개방전압 ${r.Voc}V, 단락전류 ${r.Isc}A, 최대출력 전압·전류 ${v.m_vmp}V·${r.Imp}A, 온도계수 ${r.tc}%/℃${r.ocpr>0?', 최대 직렬 퓨즈 '+r.ocpr+'A':''}<br>인버터: ${r.ikw}kW × ${r.n}대${r.vmax>0?', 최대 입력 '+r.vmax+'V':''}<br>현장: 설계기준온도 ${r.tmin}℃, 길이 모듈→${r.useCB?'접속반':'인버터'} ${v.L1||'—'}m, 인버터→분전반 ${v.L3||'—'}m, 분전반→연계점 ${v.L4||'—'}m`]);
+  st.push(['용량 맞추기',`${r.G.map(g=>`${g.N}직렬 × ${g.P}병렬`).join(' + ')} = 인버터 1대당 ${r.modInv}장 → 전체 ${r.modAll}장 × ${v.m_pmax}W = <b>${f1(r.kwp,2)}kWp</b>. 인버터 ${f1(r.kwInv,1)}kW와 비교하면 ${f1(r.ratio,1)}% ${r.ratio<=105?'→ 105% 이내 OK':'→ 105% 초과, 직병렬 다시'}`]);
+  st.push(['가장 추운 날 전압',`(${r.tmin} − 25) × ${r.tc} ÷ 100 = ${f1(r.kT-1,4)} → 1장 ${r.Voc} × ${f1(r.kT,4)} = ${f1(r.Voc*r.kT,2)}V → ${r.G.map(g=>`${g.N}장이면 ${f1(g.vocMax,1)}V`).join(', ')}${r.vmax>0?` → 인버터 ${r.vmax}V 이하 확인`:''}`]);
+  st.push(['직류 퓨즈',`${r.Isc} × 1.5 = ${f1(r.lo,2)}A 보다 크고 ${r.Isc} × 2.4 = ${f1(r.hi,2)}A 보다 작게${r.ocpr>0?`, 모듈 ${r.ocpr}A 이하`:''} → ${r.fuse?`<b>${r.fuse}A</b> (${r.fuseSrc})`:'퓨즈 없음 (인버터 직결, 내장 퓨즈 정격을 적으면 검토)'}`]);
+  st.push(['직류 케이블',r.cStr.ok?`견딜 전류 ${f1(r.strReq,2)}A → ${MN[r.cStr.m]} 표에서 ${sz(r.cStr.s)}sq = ${f0(r.cStr.Iz)}A (더 큼) → <b>${cabName(r.cStr,'str')}</b>${g0.cStr.pct!==null?`, 전압강하 ${f1(g0.cStr.pct,2)}% (허용 ${g0.cStr.lim}%)`:''}`:'조건에 맞는 케이블 없음']);
+  st.push(['인버터 차단기',`${r.baseNm} 기준 전류 ${f1(r.Iac,1)}A × ${c.mfac} = ${f1(r.Iac*c.mfac,1)}A → 표준값 <b>${r.acIn}AT</b> (몸체 ${afOf(r.acIn)}AF, 4극)`]);
+  st.push(['인버터 → 분전반 케이블',r.cAc.ok?`허용전류가 ${r.acIn}A보다 큰 조합 → <b>${cab1(ac)}</b> (${f0(r.cAc.Iz)}A)${r.cAc.pct!==null?`, 전압강하 ${f1(r.cAc.pct,2)}%`:''}`:'—']);
+  st.push(['주 차단기와 인입 케이블',`합계 ${f1(r.Itot,1)}A × ${c.mfac} = ${f1(r.Itot*c.mfac,1)}A → <b>${r.mIn}AT</b> (${r.mIn?afOf(r.mIn):'—'}AF) / 케이블 <b>${cab1(mc)}</b>${r.cMain.ok?` (${r.cMain.npar>1?`${r.cMain.base} × ${r.cMain.npar}회로 × ${r.cMain.red} = `:''}${f0(r.cMain.Iz)}A)`:''} / CT비 ${r.ct}`]);
+  if(r.hkw) st.push(['소내 전원',`${r.hkw}kW ÷ (220 × ${c.pf}) = ${f1(r.Ih,1)}A → 누전차단기 <b>${r.hIn}AT</b>, 앞단 MCCB <b>${r.hMccb}AT</b>`]);
+  st.push(['단락전류',`변압기 ${r.tkva}kVA·${r.tz}%${r.trDef.length?'(기본값)':''} → 대략 ${f1(r.tkva/(SQ3*0.38),1)}A × 100 ÷ ${r.tz} = ${f1(r.tkva/(SQ3*0.38)*100/r.tz/1000,2)}kA. 케이블과 인버터 기여분까지 넣은 분전반 값 ${f1(r.IB,2)}kA → 차단용량 <b>${r.kaMain}kA</b>`]);
+  st.push(['접지',`인입 케이블 ${r.cMain.ok?sz(r.cMain.s):'—'}sq → 보호도체 <b>TFR-GV ${r.peMain?sz(r.peMain):'—'}sq</b>, 접지저항 ${c.rg}Ω 이하`]);
+  const drawSteps=r.hv?['특고압 연계는 ② 일람도를 참고하세요.']:r.acb?acbDrawSteps(r):[
+   'A3 가로 종이 가운데에 위에서 아래로 긴 세로선(본선)을 하나 긋습니다.',
+   '맨 위에 점선(한전 선로)과 동그라미(주상 TR)를 그리고 "KEPCO LINE 3Φ380V 60Hz"를 적습니다.',
+   `그 아래 왼쪽으로 점선을 긋고 "책임분계점 / 건물측 접속점", 위아래 화살표로 "한전공사분 ⇧ / 태양광 공사분 ⇩"를 적습니다.`,
+   `본선에 짧은 가로 표시(케이블 표시)를 하고 "${cab1(mc)}  선로긍장 : ${v.L4||'—'}m"를 적습니다.`,
+   '큰 상자를 그리고 위 칸은 "WHM"(안에 계량기 상자, "송·수전 겸용", "계량기 한전 지급품 사용", CT비), 아래 칸은 "연계분전반"으로 나눕니다.',
+   r.hkw?`분전반 안 본선에서 점(●)을 찍고 오른쪽으로 가지: "MCCB 4P ${afOf(r.hMccb)}/${r.hMccb}AT ${r.kaSub}kA" → "ELB 2P ${afOf(r.hIn,true)}/${r.hIn}AT" → "콘센트 전원 AC220V".`:'소내 전원이 있으면 오른쪽 가지로 MCCB → ELB → 콘센트를 그립니다.',
+   `본선 위에 차단기 기호를 그리고 "MCCB 4P ${r.mIn?afOf(r.mIn):'—'}/${r.mIn}AT ${r.kaMain}kA"를 적습니다.`,
+   `왼쪽 가지로 "MCCB 4P ${afOf(c.spdat)}/${c.spdat}AT" → "SPD ${c.spdka}kA" → 분홍선 PE.`,
+   `초록선으로 PEN → 접지단자대(E.T) → 접지 기호, "PE (TFR-GV ${r.peMain?sz(r.peMain):'—'}sq) ${c.rg}Ω 이하".`,
+   `분전반 아래 본선에 케이블 표시 "${cab1(ac)} (케이블트레이)"를 적고 맨 아래 초록 상자 "INVERTER #1 (${f0(r.ikw)}kW)"${r.n>1?` — ${r.n}대면 모선에서 갈라 각각 MCCB ${r.acIn}AT`:''}.`,
+   '오른쪽에 NOTE(접지단자 → 접지도체 → 접지극), 오른쪽 아래 표제란(현장명, 도면명, 작성일)을 그리면 끝입니다.',
+   '다 그린 뒤 ③ 감리 제출용 그림과 숫자가 같은지 비교해 보세요.'];
+  return `<h2>따라 그리기 실습 (지금 입력값 기준)</h2>
+<p class="why">현장명: ${v.s_name||'(미입력)'} — 아래 순서대로 계산기만 있으면 따라 할 수 있습니다. 숫자는 지금 입력한 사양으로 자동으로 바뀝니다.</p>
+<h3 style="font-size:15px">가. 계산하기</h3>
+<table><tr><th style="width:5%">순서</th><th style="width:18%">할 일</th><th>계산과 결과</th></tr>${st.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${x[0]}</td><td class="l">${x[1]}</td></tr>`).join('')}</table>
+<h3 style="font-size:15px">나. 감리 양식으로 그리기</h3>
+<ol>${drawSteps.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+}
+
+function readGuideACB(r){
+  const c=r.c, v=r.v, mc=cabName(r.cMain,'ac3'), ac=cabName(r.cAc,'ac3');
+  const it=[
+   ['한전 전주 · C.O.S · TR',`맨 위는 한전 전주입니다. C.O.S(컷아웃 스위치)는 전주 위 고압 쪽 개폐기·퓨즈이고, 그 아래 TR이 한전 변압기(${r.tkva}kVA, %Z ${r.tz}%${r.trDef.length?', 기본값':''})입니다. "「한전 분산형전원 연계기술기준」에 따름"은 연계 설비 전체를 그 기준에 맞춘다는 표시입니다.`],
+   ['책임분계점 · TR 2차측 접속점',`빨간 점선이 한전 설비와 우리 설비의 경계입니다. 용량이 커서 변압기 2차 단자에서 바로 받으므로 접속점을 "TR 2차측 접속점"으로 적습니다. 위(⇧)는 한전공사분, 아래(⇩)는 태양광 공사분입니다.`],
+   ['인입 케이블',`<b>${cab1(mc)}</b>, 선로긍장 ${v.L4||'—'}m. 굵어서 단심(1/C) 케이블을 쓰며, "× 4L"은 R·S·T·N 4가닥이 한 회로, "× ${r.cMain.npar}조"는 그런 회로를 ${r.cMain.npar}개 나란히 깐다는 뜻입니다. 허용전류 ${r.cMain.ok?`${r.cMain.base}A × ${r.cMain.npar}회로 × 감소계수 ${r.cMain.red} = ${f0(r.cMain.Iz)}A`:'—'}로 ACB ${r.mIn}A보다 큽니다.`],
+   ['WHM 칸 — 한전 봉인 구조',`빨간 상자 안은 한전이 봉인하는 계량 부분입니다. 본선에 계량용 변류기 <b>CTx3 ${r.ct}A</b>(0.5급, 15VA, 40In/1s)를 달고, 그 2차측을 CVV 6sq 7색선으로 계량기(WHM, 송·수전 겸용, 3P4W 380/220V 5(2.5)A)에 연결합니다. 전류가 커서 계량기에 직접 넣지 못하고 ${r.ct}로 줄여서 잽니다. "40In/1s"는 정격의 40배 전류를 1초 견딘다는 뜻입니다.`],
+   ['ACB반 — 위쪽 노드와 소내 분전',`ACB반 맨 위 네모(노드)에서 오른쪽으로 소내 분전 선이 갈라집니다. ACB보다 위(전원 쪽)에서 따기 때문에 ACB가 떨어져도 조작전원과 감시장치는 살아 있습니다. <b>MCCB 4P 50AF/30AT</b>로 받은 뒤, 조작전원 MCCB 2P 15AT와 소내 부하·접속반 감시·콘센트용 ELB 2P로 나눕니다. 오른쪽 표가 그 목록입니다.`],
+   ['PT와 보호계전기',`본선에서 갈라져 퓨즈(F) → <b>3Ø PT(380/√3 : 190/√3 V)</b> → 퓨즈 F(4A) → 시험단자(PTT) → 계전기로 갑니다. PT는 계전기가 전압·주파수를 볼 수 있게 380V를 낮춰 주는 변압기입니다. 계전기 상자의 숫자는 보호 기능 번호입니다: 27 부족전압, 59 과전압, 50/51 과전류(순시/한시), 67N 지락 방향, 81U 저주파수, 81O 과주파수, 81R 주파수 변화율(단독운전 검출).`],
+   ['보호용 CT',`ACB 바로 위 본선의 <b>CTx3 ${r.ct}A 5P10, 15VA</b>는 계전기용 변류기입니다. 계량용과 따로 둡니다. 2차측은 접지하고 시험단자(CTT)를 거쳐 계전기로 갑니다. 5P10은 사고 전류(정격의 10배)까지 오차 5% 이내로 재는 보호용 등급입니다.`],
+   ['ACB (주 차단기)',`<b>ACB 4P ${r.mIn}AT 690V ${r.kaACB??'—'}kA</b>. 합계 전류 ${f1(r.Itot,1)}A × ${c.mfac} = ${f1(r.Itot*c.mfac,1)}A보다 큰 ACB 표준 정격이 ${r.mIn}A입니다. 위아래 "≫" 표시는 몸체를 빼고 넣는 인출형이라는 뜻입니다. 계전기가 이상을 감지하면 ACB에 끊으라는 신호를 보냅니다. 690V는 ACB의 정격 절연전압 표기입니다.`],
+   ['서지보호기 · 외부분리기',`ACB 아래 노드에서 왼쪽으로 <b>외부분리기(${c.spdat}A)</b> → <b>SPD ${c.spdka}kA</b> → 접지(분홍선). 외부분리기는 SPD가 고장 나 단락되면 SPD만 떼어 내는 전용 차단기입니다.`],
+   ['모선과 인버터 분기',`굵은 가로선이 모선(버스바)입니다. 인버터마다 <b>MCCB 4P ${afOf(r.acIn)}AF/${r.acIn}AT ${r.kaMain??'—'}kA</b>로 나누고, 아래로 <b>${cab1(ac)}</b> × ${r.n}대분(케이블트레이)으로 인버터 NO.1~NO.${r.n}(3Ø4W 380V ${f0(r.ikw)}kW)에 연결합니다.`],
+   ['PEN · E.T · 접지',`WHM 칸 위쪽 점에서 초록선 PEN(TFR-GV ${r.peMain?sz(r.peMain):'—'}sq)이 오른쪽으로 돌아 접지단자대(E.T)로 내려가고, E.T에서 PE(TFR-GV ${r.peMain?sz(r.peMain):'—'}sq)로 기초접지극(${c.rg}Ω 이하)에 연결합니다.${r.peOv?' 보호도체 굵기는 직접 지정한 값입니다.':''}`],
+   ['NOTE · 표제란',`오른쪽 NOTE는 접지단자 → 접지도체 → 접지극 구성, 아래 표제란의 도면명은 "송·수전설비 단선결선도"입니다.`],
+  ];
+  return '<ol class="rg">'+it.map(([a,b])=>`<li><b>${a}</b><br>${b}</li>`).join('')+'</ol>';
+}
+function acbDrawSteps(r){
+  const c=r.c, v=r.v, mc=cabName(r.cMain,'ac3'), ac=cabName(r.cAc,'ac3');
+  return [
+   'A3 가로 종이 가운데에 위에서 아래로 긴 세로선(본선)을 긋습니다.',
+   '맨 위에 "한전 전주" 점선, 번개 표시, C.O.S 상자, TR 상자를 차례로 그리고 "KEPCO LINE 3Φ380V 60Hz", "「한전 분산형전원 연계기술기준」에 따름"을 적습니다.',
+   'TR 바로 아래 빨간 점선으로 책임분계점, 오른쪽에 "TR 2차측 접속점", 왼쪽에 "한전공사분 ⇧ / 태양광 공사분 ⇩".',
+   `케이블 표시와 "${cab1(mc)}  선로긍장 : ${v.L4||'—'}m (가공 인입 후 케이블트레이)".`,
+   '큰 상자를 그리고 위 칸 "WHM", 아래 칸 "ACB반"으로 나눕니다.',
+   `WHM 칸에 빨간 상자 "(한전 봉인 구조)", 본선에 CT 코일과 "CTx3 ${r.ct}A 0.5급 15VA 40In/1s", 옆으로 계량기 "WHM (송·수전 겸용, 한전 지급품) (3P4W 380/220V, 5(2.5)A)", 배선 "CVV 6sq 7색선 사용".`,
+   'ACB반 맨 위 본선에 네모(노드)를 찍고 오른쪽으로 소내 분전 세로선: "MCCB 4P 50AF/30AT", 가지마다 차단기 → 표(조작 전원 MCCB 15AT / 소내 부하·접속반·콘센트 ELB).',
+   '그 아래 본선 노드에서 오른쪽으로 F → 3Ø PT(380/√3 : 190/√3 V) → F(4A) → PTT → 보호계전기 상자("27, 59, 50/51, 67N, 81U, 81O, 81R").',
+   `본선에 보호용 CT 코일 "CTx3 ${r.ct}A 5P10, 15VA", 2차측 접지 → CTT → 계전기.`,
+   `본선에 ACB 기호(위아래 ≫)와 "ACB 4P ${r.mIn}AT 690V ${r.kaACB??'—'}kA".`,
+   `ACB 아래 노드에서 왼쪽으로 외부분리기 ${c.spdat}A → SPD ${c.spdka}kA → 접지(분홍선).`,
+   `굵은 모선을 긋고 인버터 수만큼 내려서 "MCCB 4P ${afOf(r.acIn)}AF/${r.acIn}AT ${r.kaMain??'—'}kA", 상자 밖으로 케이블 표시 "${cab1(ac)} × ${r.n}대분", 맨 아래 인버터 기호와 "NO.1 INV. 3Ø4W 380V ${f0(r.ikw)}kW" …`,
+   `WHM 칸 위쪽 점에서 초록선 PEN(TFR-GV ${r.peMain?sz(r.peMain):'—'}sq)을 오른쪽으로 돌려 E.T까지, E.T에서 "PE (TFR-GV ${r.peMain?sz(r.peMain):'—'}sq) 기초접지극 ${c.rg}Ω 이하".`,
+   '오른쪽 NOTE(접지 구성), 오른쪽 아래 표제란 "송·수전설비 단선결선도 (A3)".',
+   '다 그린 뒤 ③ 감리 제출용 그림과 비교합니다.'];
+}
+const ACB_EASY=EZ({what:'발전용량이 커서(기본 300kW 이상) 연계분전반 대신 ACB반을 꾸밀 때 들어가는 기기들 — ACB, 보호계전기, PT, 보호용 CT, 조작전원, 계량 CT — 을 정합니다.',
+  why:'전류가 수백~수천 A가 되면 MCCB로는 안정적으로 끊기 어렵고, 한전 「분산형전원 연계기술기준」도 전압·주파수 이상이나 단독운전을 감지해 끊는 보호장치를 요구합니다. MCCB는 자기 안을 흐르는 전류만 보고 끊지만, <b>ACB</b>는 <b>보호계전기</b>가 전압·전류·주파수를 종합해서 "끊어라" 신호를 주면 끊습니다. 계전기는 380V나 1000A를 직접 받을 수 없으므로 <b>PT</b>(전압을 낮춤)와 <b>CT</b>(전류를 줄임)로 줄여서 넣습니다. ACB와 계전기를 움직이는 전기가 <b>조작전원</b>이라, ACB보다 위(전원 쪽)에서 따로 받아 둡니다.<br><br><b>단독운전</b>: 한전 선로가 정전됐는데 발전소가 혼자 계속 전기를 내보내는 상태입니다. 정전 복구하러 올라간 작업자가 감전될 수 있어 꼭 막아야 하고, 주파수가 갑자기 변하는 것(81R)으로 알아챕니다.',
+  hand:['합계 전류 × 교류 여유율 → ACB 표준 정격(630·800·1000·1250·1600A …) 중 큰 값','ACB 차단용량: 단락전류보다 큰 ACB 표준(50·65·85·100kA)','CT비: 회사 기준표(발전용량별), 표를 넘으면 정격전류 × 1.3보다 큰 표준 CT','PT: 3상 380/√3 : 190/√3 V (계전기 입력 전압에 맞춤)','계전기 보호 요소: 27·59·50/51·67N·81U·81O·81R','소내 분전: 위쪽 노드에서 MCCB 4P 50/30AT → 조작전원 15AT, ELB들'],
+  draw:'③ 감리 제출용 그림이 샘플과 같은 "송·수전설비 단선결선도" 양식으로 바뀝니다. 그림 아래 "도면 읽는 법"에 기호 순서대로 설명이 있습니다.',
+  miss:['계량용 CT(0.5급)와 보호용 CT(5P10)를 하나로 그림 — 둘은 등급과 용도가 달라 따로 답니다','조작전원을 ACB 아래(부하 쪽)에서 따서 ACB가 떨어지면 계전기도 꺼지게 그림','PT·CT 2차측 퓨즈, 시험단자(PTT·CTT), CT 2차 접지 누락','단독운전 검출 요소(81R)를 빼먹음']});
+
+EASY[10]=ACB_EASY;
+/* ================= 전기안전공사식 검토표 ================= */
+const RS=(ok)=>ok===true?'<span style="color:#d42020">[적정]</span>':ok===false?'<span style="color:#fff;background:#d42020;padding:0 4px;font-weight:700">[부적정]</span>':'<span style="color:#b7791f">[확인]</span>';
+function chkTable(r){
+  const c=r.c, rows=[];
+  const vocT=r.Voc*r.kT, lim=r.vmax>0?r.vmax:r.dcV;
+  // 1 전압
+  rows.push(['접속함 / 입력 전압',
+    '① 스트링 개방전압[V] ≤ 직류 퓨즈·차단기 정격전압[V], 인버터 최대 입력전압[V]<br>설치 장소 기후 조건(설계기준온도)을 적용<br>Voc + ((최저온도 − 25) × β% × Voc)',
+    `모듈 1장: ${r.Voc} + ((${r.tmin} − 25) × ${r.tc}/100 × ${r.Voc}) = ${f1(vocT,2)} V<br>`+r.G.map(g=>`${r.multi?'묶음'+g.k+': ':''}${f1(vocT,2)} × ${g.N}직렬 = ${f1(g.vocMax,2)} V ≤ ${lim} V`).join('<br>'),
+    r.G.map(g=>RS(g.vocMax<=lim)).join('<br>'),
+    `설계기준온도 ${r.tmin}℃<br>β = ${r.tc} %/℃`]);
+  // 2 퓨즈
+  if(r.fuse){
+    rows.push(['DC 퓨즈',
+      '① 1.5 × Isc < In < 2.4 × Isc<br>② In ≤ 모듈 최대 직렬 퓨즈 정격<br>③ 제조사 공문 또는 시험성적서',
+      `① ${r.Isc} × 1.5 = ${f1(r.lo,3)} < ${r.fuse} < ${r.Isc} × 2.4 = ${f1(r.hi,3)}<br>② ${r.fuseSrc} ${r.fuse}A ≤ ${r.ocpr>0?r.ocpr+'A 모듈':'(모듈 값 미입력)'}<br>③ 제조사 공문 확인`,
+      `${RS(r.f1ok)}<br>${RS(r.f2ok)}<br>${RS(null)}`, r.fuseSrc]);
+  } else {
+    rows.push(['DC 퓨즈','① 1.5 × Isc < In < 2.4 × Isc<br>② In ≤ 모듈 최대 직렬 퓨즈 정격<br>③ 제조사 공문 또는 시험성적서',
+      r.useCB?'범위 안에 맞는 표준 퓨즈가 없습니다':'인버터 직결 — 인버터 내장 퓨즈 정격을 입력하면 검토합니다',RS(r.useCB?false:null),'']);
+  }
+  // 3 직류 케이블
+  const cs=r.cStr;
+  rows.push(['DC 케이블','① DC 퓨즈[A] ≤ 공사방법에 따른 케이블 허용전류[A]<br>(퓨즈 없으면 Isc × 직류 여유율)',
+    cs.ok?`① ${f1(r.strReq,2)}[A] ≤ ${MN[cs.m]} ${sz(cs.s)}sq - ${f0(cs.Iz)}A`:'맞는 케이블 없음',RS(cs.ok),cs.ok?`보정: 온도 ${c.kt} · 회로 ${cs.red}`:'']);
+  // 4 직류 전압강하
+  rows.push(['직류 전압강하','e = 35.6 × L × I ÷ (1000 × A)<br>길이별 허용값 이내',
+    r.G.map(g=>g.cStr.ok&&g.cStr.pct!==null?`${r.multi?'묶음'+g.k+': ':''}${f1(g.cStr.pct,2)}% ≤ ${g.cStr.lim}%`:'길이 미입력').join('<br>'),
+    r.G.map(g=>RS(g.cStr.ok&&g.cStr.pct!==null?true:null)).join('<br>'),'']);
+  // 5 교류 차단기
+  rows.push(['교류 차단기','동작전류 ≤ 차단기 정격 ≤ 케이블 허용전류 (KEC 212.4)',
+    `인버터: ${f1(r.Iac,1)} ≤ ${r.acIn} ≤ ${r.cAc.ok?f0(r.cAc.Iz):'—'} A<br>주${r.acb?'(ACB)':''}: ${f1(r.Itot,1)} ≤ ${r.mIn??'—'} ≤ ${r.cMain.ok?f0(r.cMain.Iz):'—'} A`,
+    `${RS(r.cAc.ok&&r.Iac<=r.acIn&&r.acIn<=r.cAc.Iz)}<br>${RS(r.cMain.ok&&r.mIn&&r.Itot<=r.mIn&&r.mIn<=r.cMain.Iz)}`,`교류 여유율 ${c.mfac}`]);
+  // 6 교류 전압강하
+  const vdt=cb=>cb&&cb.ok&&cb.pct!==null?`${f1(cb.pct,2)}% ≤ ${cb.lim}%`:'길이 미입력';
+  rows.push(['교류 전압강하','e = 30.8 × L × I ÷ (1000 × A) (3상)<br>길이별 허용값 이내',
+    `인버터 → 분전반: ${vdt(r.cAc)}<br>분전반 → 연계점: ${vdt(r.cMain)}`,
+    `${RS(r.cAc.ok&&r.cAc.pct!==null?true:null)}<br>${RS(r.cMain.ok&&r.cMain.pct!==null?true:null)}`,'']);
+  // 7 차단용량
+  rows.push(['차단용량','설치 지점 단락전류 ≤ 차단기 차단용량',
+    `분전반 ${f1(r.IB,2)} kA ≤ 주·인버터 ${r.kaMain??'—'} kA / 소내·서지 ${r.kaSub??'—'} kA`,RS(r.kaMain!==null),
+    r.trDef.length?'변압기 기본값 사용':'']);
+  // 8 접지
+  rows.push(['접지','보호도체 굵기 (KEC 142.3.2)<br>16sq 이하 같게 · 35sq 이하 16sq · 초과 절반',
+    r.cMain.ok?`상도체 ${sz(r.cMain.s)}sq → 보호도체 TFR-GV ${sz(r.peMain)}sq`:'—',RS(r.cMain.ok?true:null),`접지저항 ${c.rg}Ω 이하`]);
+  // 9 비율
+  rows.push(['설비 용량','모듈 용량 ≤ 인버터 용량 × 105%',`${f1(r.kwp,2)} kWp ÷ ${f1(r.kwInv,1)} kW = ${f1(r.ratio,1)}%`,RS(r.ratio<=105),'']);
+  return `<table class="chk"><tr><th style="width:12%">구 분</th><th style="width:30%">판 단 기 준</th><th style="width:34%">검 토 사 항</th><th style="width:8%">결 과</th><th>비 고</th></tr>`+
+    rows.map(x=>`<tr><td>${x[0]}</td><td class="l">${x[1]}</td><td class="l">${x[2]}</td><td>${x[3]}</td><td class="l">${x[4]}</td></tr>`).join('')+'</table>';
+}
+
+/* ================= 감리 도면 읽는 법 ================= */
+function readGuide(r){
+  if(r.hv) return '';
+  if(r.acb) return readGuideACB(r);
+  const c=r.c, v=r.v, mc=cabName(r.cMain,'ac3'), ac=cabName(r.cAc,'ac3');
+  const it=[
+   ['한전 선로 · 주상 TR',`맨 위 번개 표시와 점선은 한전 배전선(KEPCO LINE, 3상 380V 60Hz)입니다. 동그라미는 한전 주상 변압기입니다. 변압기 값(${r.tkva}kVA, %임피던스 ${r.tz}%${r.trDef.length?', 기본값':''})은 그림에는 참고로만 적고, 단락전류 계산에 씁니다.`],
+   ['책임분계점 · 건물측 접속점',`초록 점선이 한전 공사와 태양광 공사의 경계입니다. 점선 위(⇧)는 한전이, 아래(⇩)는 시공사가 공사·관리합니다. 건물에 붙는 첫 지점이라 "건물측 접속점"이라고도 적습니다.`],
+   ['인입 케이블',`파란 짧은 선(케이블 표시) 옆에 <b>${cab1(mc)}</b>, 선로긍장 ${v.L4||'—'}m 를 적습니다. "4/C"는 4심(R·S·T·N), "16sq"는 굵기 16㎟, "× 1L"은 1가닥이라는 뜻입니다. 이 굵기는 주 차단기 ${r.mIn}A 이상을 견디고(허용전류 ${r.cMain.ok?f0(r.cMain.Iz):'—'}A, ${MN[r.cMain.m]} 기준) 전압강하가 ${r.cMain.ok&&r.cMain.pct!==null?f1(r.cMain.pct,2)+'%':'—'}로 허용값 안이라 골랐습니다. "가공 인입 후 케이블트레이"는 전주에서 공중으로 끌어와 건물에서는 트레이로 간다는 포설 경로 표시입니다.`],
+   ['WHM (계량함)',`한전 계량기가 들어가는 칸입니다. "송·수전 겸용"은 한전에 파는 전기와 사는 전기를 한 계량기로 같이 잰다는 뜻이고, 계량기는 한전 지급품이라 시공사가 사지 않습니다. 옆의 CT비(${r.ct})는 회사 기준표에서 발전용량 ${f1(r.baseKw,1)}kW에 해당하는 값입니다.`],
+   ['연계분전반',`계량함 아래 칸입니다. 소내 전원, 인버터 차단기, 서지보호기, 접지단자대가 이 안에 들어갑니다.`],
+  ];
+  if(r.hkw) it.push(['소내 전원 (오른쪽 가지)',`본선에서 점(●)으로 갈라져 <b>MCCB 4P ${afOf(r.hMccb)}/${r.hMccb}AT ${r.kaSub}kA</b> → <b>ELB 2P ${afOf(r.hIn,true)}/${r.hIn}AT ${r.kaSub}kA</b> → 콘센트 220V 로 갑니다. 소내 부하 ${r.hkw}kW의 전류 ${f1(r.Ih,1)}A × ${c.mfac} 보다 큰 표준값이 누전차단기 ${r.hIn}A이고, 앞단 배선용차단기는 그보다 한 단계 위(최소 30A)로 잡습니다. 숫자 읽는 법: "50/30AT"는 프레임 50AF에 정격 30A, "14kA"는 끊을 수 있는 최대 단락전류입니다.`]);
+  it.push(['주 차단기 (본선 위)',`<b>MCCB 4P ${r.mIn?afOf(r.mIn):'—'}/${r.mIn}AT ${r.kaMain}kA</b>. 인버터 전류 ${f1(r.Itot,1)}A × 교류 여유율 ${c.mfac} = ${f1(r.Itot*c.mfac,1)}A 보다 큰 표준 정격입니다${num(v.o_main_at)>0||num(v.o_inv_at)>0?' (직접 지정한 값)':''}. 3상 4선이라 중성선까지 함께 끊는 4극(4P)을 씁니다. 차단용량은 계산 단락전류 ${f1(r.IB,2)}kA보다 큰 표준값${c.kamain?` (최소 ${c.kamain}kA 적용)`:''}으로 적었습니다.`]);
+  it.push(['PEN · E.T (초록선)',`주 차단기 쪽에서 초록선이 접지단자대(E.T)로 갑니다. 보호도체는 TFR-GV ${r.peMain?sz(r.peMain):'—'}sq(상도체 ${r.cMain.ok?sz(r.cMain.s):'—'}sq 기준, KEC 142.3.2)이고, E.T에서 접지극까지 같은 굵기로 가며 접지저항 ${c.rg}Ω 이하로 적습니다.`]);
+  it.push(['서지보호기 (왼쪽 가지)',`본선에서 갈라져 <b>MCCB 4P ${afOf(c.spdat)}/${c.spdat}AT ${r.kaSub}kA</b> → <b>SPD ${c.spdka}kA</b> → PE(분홍선) 입니다. 번개·과전압을 땅으로 흘리는 장치이고, 앞의 차단기는 서지보호기가 고장 나 단락되면 그것만 떼어 내 발전을 계속하게 해 줍니다.`]);
+  it.push(['인버터 케이블 · 인버터',`분전반 아래로 <b>${cab1(ac)}</b>(케이블트레이${v.L3?', '+v.L3+'m':''})로 인버터에 연결합니다. 인버터 전류 ${f1(r.Iac,1)}A, 차단기 ${r.acIn}A 이상을 견디는 굵기입니다. 초록 상자가 인버터${r.n>1?`(${r.n}대, 각각 MCCB 4P ${afOf(r.acIn)}/${r.acIn}AT)`:''}입니다.`]);
+  it.push(['NOTE (오른쪽 참고란)',`접지 구성 설명입니다. 접지단자(분전반 E.T) → 접지도체(TFR-GV) → 접지극(땅에 박는 봉) 순서로 연결하고, 접지저항 ${c.rg}Ω 이하를 맞춥니다.`]);
+  return '<ol class="rg">'+it.map(([a,b])=>`<li><b>${a}</b><br>${b}</li>`).join('')+'</ol>';
+}
+
+/* ================= 혼자 그리기 안내서 ================= */
+function quickTable(c){
+  const kws=[10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,250,300,400,500];
+  const rows=kws.map(kw=>{
+    const I=kw*1000/(SQ3*380), d=I*c.mfac, at=pick(AT,d);
+    const cell=m=>{if(!at)return '—';const cb=selCable(c,{m,Ib:I,Ireq:at,L:0,V:380,k:30.8,loaded:3,min:Math.max(c.acmin,10)});return cb.ok?(cb.npar>1?`${sz(cb.s)}*${cb.npar}`:sz(cb.s)):'—';};
+    return `<tr><td>${kw}</td><td>${f1(I,1)}</td><td>${f1(d,1)}</td><td>${at??'—'}${at?' ('+afOf(at)+'AF)':''}</td><td>${cell('B1')}</td><td>${cell('C')}</td><td>${cell('D1')}</td><td>${cell('F')}</td><td>${ctOf(kw)}</td></tr>`;
+  }).join('');
+  return `<table><tr><th>발전용량<br>[kW]</th><th>정격전류<br>[A]</th><th>× ${c.mfac}<br>[A]</th><th>차단기<br>AT</th><th>B1<br>덕트</th><th>C<br>노출벽면</th><th>D1<br>지중</th><th>F<br>트레이</th><th>CT비</th></tr>${rows}</table>`;
+}
+function refHTML(c,r){
+  const ampRows=SIZES.map(s=>`<tr><td>${sz(s)}</td>${['B1','C','D1','F'].map(m=>`<td>${AMPT[m][3][s]}</td>`).join('')}${['B1','F'].map(m=>`<td>${AMPT[m][2][s]}</td>`).join('')}<td>${R20[s]}</td></tr>`).join('');
+  return `
+<h2>0. 이 안내서 쓰는 법</h2>
+<p>처음 보는 분은 바로 아래 "전기 기초 한 장 정리"와 "따라 그리기 실습"부터 보세요. 저압 연계 태양광 결선도를 처음부터 혼자 그릴 때의 순서입니다. 각 단계는 <b>무엇을 정하는지 → 어디서 값을 찾는지 → 공식 → 판단 → 도면에 적는 법</b> 순서로 적었습니다. 실제 숫자 풀이는 ④ 계산 과정 탭에서 지금 입력한 사양으로 확인할 수 있습니다.</p>
+
+${basicsHTML()}
+${practiceHTML(r)}
+
+<h2>1. 자료 모으기</h2>
+<table>
+<tr><th>자료</th><th>찾을 값</th><th>사양서 표기 (영문)</th><th>어디에 쓰나</th></tr>
+<tr><td rowspan="7">모듈 사양서</td><td class="l">최대출력</td><td class="l">Pmax</td><td class="l">설비 용량, 105% 비율</td></tr>
+<tr><td class="l">개방전압</td><td class="l">Voc</td><td class="l">최고 전압 검토 (인버터·퓨즈 정격전압)</td></tr>
+<tr><td class="l">단락전류</td><td class="l">Isc</td><td class="l">퓨즈 범위, 직류 케이블</td></tr>
+<tr><td class="l">최대출력 전압·전류</td><td class="l">Vmp(Vmpp) · Imp(Impp)</td><td class="l">동작 전압 범위, 전압강하</td></tr>
+<tr><td class="l">개방전압 온도계수</td><td class="l">Temperature coefficient of Voc (β)</td><td class="l">추울 때 전압 보정</td></tr>
+<tr><td class="l">최대 직렬 퓨즈 정격</td><td class="l">Maximum series fuse rating</td><td class="l">퓨즈 상한</td></tr>
+<tr><td class="l">최대 시스템 전압</td><td class="l">Maximum system voltage</td><td class="l">모듈 자체 한계 (보통 1000V·1500V)</td></tr>
+<tr><td rowspan="5">인버터 사양서</td><td class="l">정격출력</td><td class="l">Rated output power</td><td class="l">용량, 출력전류</td></tr>
+<tr><td class="l">최대 입력전압</td><td class="l">Max. DC input voltage</td><td class="l">개방전압 검토</td></tr>
+<tr><td class="l">최대출력추종 전압 범위 · 입력 수</td><td class="l">MPPT voltage range · Number of MPPT / strings</td><td class="l">직렬 수 범위, 접속반 필요 여부</td></tr>
+<tr><td class="l">정격·최대 출력전류</td><td class="l">Rated / Max. output current</td><td class="l">교류 차단기 크기</td></tr>
+<tr><td class="l">내장 퓨즈 · 직류 개폐기</td><td class="l">DC fuse / DC switch</td><td class="l">접속반 없을 때 퓨즈 검토</td></tr>
+<tr><td>기상 자료</td><td class="l">설계기준온도</td><td class="l">기상자료개방포털 → 지역 최근 20년 최저기온</td><td class="l">5℃ 단위로 내려 적음 (예: -14.2℃ → -15℃)</td></tr>
+<tr><td>현장</td><td class="l">케이블 경로 길이 · 포설 방법</td><td class="l">도면·현장 실측</td><td class="l">전압강하, 허용전류(덕트 B1 / 공기 중 E)</td></tr>
+<tr><td>한전</td><td class="l">연계 방식, 변압기 용량·%임피던스</td><td class="l">한전 협의 (모르면 기본값)</td><td class="l">단락전류(kA)</td></tr>
+</table>
+
+<h2>2. 직병렬 정하기</h2>
+<p><b>직렬 수</b>는 스트링 1줄에 이어 붙이는 모듈 장수, <b>병렬 수</b>는 그런 줄의 개수입니다.</p>
+<ul>
+<li>직렬 수 상한: 추울 때 개방전압 × 직렬 수 ≤ 인버터 최대 입력전압 (3단계 공식)</li>
+<li>직렬 수 하한: 더울 때(셀 70℃) 동작 전압 × 직렬 수 ≥ 최대출력추종 최저전압</li>
+<li>총 장수: 모듈 용량 ÷ 인버터 용량 ≤ 105%</li>
+<li>직렬 수가 다른 줄은 같은 입력에 묶지 않습니다 (묶음을 나눠 다른 입력으로).</li>
+</ul>
+
+<h2>3. 최고 전압 검토 (설계기준온도 적용)</h2>
+<div class="f">추울 때 모듈 1장 개방전압 = Voc + ((설계기준온도 − 25) × β ÷ 100 × Voc)
+스트링 최고 전압 = 위 값 × 직렬 수
+판단: 스트링 최고 전압 ≤ 인버터 최대 입력전압, 직류 퓨즈·차단기 정격전압</div>
+<p class="why">β는 음수(예: -0.25 %/℃)라서 25℃보다 추우면 전압이 올라갑니다. 검토표의 "접속함" 행이 이 내용입니다.</p>
+
+<h2>4. 직류 퓨즈 (KS C IEC 62548)</h2>
+<div class="f">① 1.5 × Isc < 퓨즈 정격 < 2.4 × Isc
+② 퓨즈 정격 ≤ 모듈 최대 직렬 퓨즈 정격
+③ 제조사 공문 또는 시험성적서로 확인
+정격전압 ≥ 스트링 최고 전압 (1000V / 1500V)</div>
+<p>표준 퓨즈(10·12·15·16·20·25·30·32A) 중 ①·②를 모두 만족하는 가장 작은 값을 고릅니다. 한 입력에 3줄 이상 병렬로 붙으면 퓨즈가 필요합니다. 인버터에 바로 꽂는 경우는 인버터 내장 퓨즈 정격으로 같은 검토를 합니다.</p>
+
+<h2>5. 직류 케이블</h2>
+<div class="f">허용전류(공사방법 기준) ≥ 퓨즈 정격   (퓨즈 없으면 ≥ Isc × 1.25)
+전압강하 e = 35.6 × L × I ÷ (1000 × A),  전압강하율 = e ÷ 동작전압 × 100</div>
+<p>허용전류는 어떻게 까느냐(공사방법)에 따라 다릅니다. 덕트·전선관이면 B1, 공기 중 트레이면 E 표를 봅니다. 예: 6sq 2선 통전은 B1 54A, F 63A. 더운 곳이나 여러 가닥을 붙여 깔면 보정계수를 곱해 줄입니다.</p>
+
+<h2>6. 접속반 (필요할 때)</h2>
+<p>스트링이 인버터 입력 단자보다 많으면 접속반에서 모읍니다. 안에는 스트링별 퓨즈, 출력 직류 차단기(병렬 수 × Isc × 1.25 이상), 직류 서지보호기가 들어갑니다. 출력 케이블은 그 차단기 정격 이상 허용전류로 고릅니다.</p>
+
+<h2>7. 교류 차단기</h2>
+<div class="f">정격전류 = 발전용량[W] ÷ (√3 × 380)   (회사 기준표: 모듈 용량 기준 / 사양서 최대 출력전류가 있으면 그 값)
+차단기 정격 ≥ 정격전류 × 교류 여유율(회사 기준 1.15배 이상) → 표준값 (15·20·30·40·50·60·75·100·125·150·175·200·225·250·300·350·400·500A …)
+예) 30kW: 45.6A × 1.15 = 52.4A → 60AT
+판단: 동작전류 ≤ 차단기 정격 ≤ 케이블 허용전류 (KEC 212.4)</div>
+<p>3상 4선이면 4극(4P)을 씁니다. 프레임(AF)은 정격을 담는 몸체 크기입니다: 30A까지 50AF, 125A까지 125AF, 250A까지 250AF. 감리 쪽에서 정한 크기가 있으면 "차단기 직접 지정"에 적으세요.</p>
+
+<h2>8. 교류 케이블과 전압강하</h2>
+<div class="f">허용전류 ≥ 차단기 정격
+3상 전압강하 e = 30.8 × L × I ÷ (1000 × A),  전압강하율 = e ÷ 380 × 100
+단상 전압강하 e = 35.6 × L × I ÷ (1000 × A),  전압강하율 = e ÷ 220 × 100</div>
+<table style="max-width:420px"><tr><th>케이블 길이</th><th>허용 전압강하</th></tr><tr><td>60m 이하</td><td>3%</td></tr><tr><td>120m 이하</td><td>5%</td></tr><tr><td>200m 이하</td><td>6%</td></tr><tr><td>200m 초과</td><td>7%</td></tr></table>
+<h3 style="font-size:15px;margin:14px 0 6px">여러 회로로 나눌 때 (회로 조합 추천)</h3>
+<div class="f">회로 조합 허용전류 = 표의 허용전류 × 회로 수 × 감소계수
+예) 지중 240sq 3회로 = 324 × 3 × 0.7 = 680A,  트레이 120sq 2회로 = 400 × 2 × 0.87 = 696A</div>
+<p>굵은 한 가닥 대신 가는 케이블 여러 회로로 나눌 수 있습니다. 이 페이지는 최대 4회로까지 조건(허용전류 > 차단기 정격, 전압강하 이내)을 만족하는 조합을 모두 만들고, 아래 점수가 낮은 것을 추천합니다.</p>
+<ul>
+<li><b>총 굵기</b>(굵기 × 회로 수): 구리 양 = 재료비. 작을수록 좋음</li>
+<li><b>지중(D1)·덕트(B1)</b>: 회로마다 관로를 하나씩 더 묻어야 하므로 회로당 +150 → 회로 수가 적은 쪽 우선</li>
+<li><b>트레이(F)·노출(C)</b>: 회로를 늘리기 쉬워 회로당 +30, 대신 185sq를 넘는 굵기만큼 시공 부담을 더함 → 가는 쪽 우선</li>
+</ul>
+<p>예) 차단기 630A: 지중은 150sq × 4(총 600sq)보다 240sq × 3(총 720sq)이 관로가 하나 적어 추천되고, 트레이는 240sq × 1보다 120sq × 2가 다루기 쉬워 추천됩니다. 후보 표는 ④ 계산 과정에 나오고, "이걸로"를 눌러 다른 조합을 고를 수 있습니다.</p>
+<p>감리 도면 표기: <b>TFR-CV 4/C - 16sq × 1L</b> = 난연 케이블, 4심, 16㎟, 1가닥. 70㎟ 이상은 보통 단심(1/C)을 4가닥 씁니다.</p>
+
+<h2>9. 단락전류와 차단용량(kA)</h2>
+<div class="f">변압기 정격전류 = kVA ÷ (√3 × 0.38)
+변압기 2차 단락전류 ≈ 정격전류 × 100 ÷ %임피던스
+예) 300kVA, 4% → 455.8A × 25 = 11.4kA</div>
+<p>케이블이 길수록 단락전류가 줄고, 인버터도 사고 때 정격의 1~1.5배를 보탭니다. 차단기 차단용량은 그 자리 단락전류보다 커야 합니다. 참고로 감리 도면에는 주 차단기 25kA, 소내·서지 차단기 14kA, 누전차단기 2.5kA처럼 많이 쓰는 제품 값이 적혀 있기도 합니다. 이 페이지는 계산값으로 고르고, 관례값으로 맞추고 싶을 때만 기준값의 최소 차단용량에 적습니다.</p>
+
+<h2>10. 소내 전원</h2>
+<p>감시장치·조명·콘센트용 전원입니다. 분전반에서 <b>MCCB 4P</b>로 한 번 나누고, 사람이 만지는 콘센트 회로라 <b>누전차단기(ELB) 2P</b>를 거쳐 220V로 씁니다.</p>
+<div class="f">부하 전류 = 부하[W] ÷ (220 × 역률)
+누전차단기 ≥ 부하 전류 × 교류 여유율 (최소 20A),  앞단 배선용차단기 = 한 단계 위 (최소 30A)</div>
+
+<h2>11. 서지보호기</h2>
+<p>교류 쪽은 분전반에 방전용량 40kA 정도의 서지보호기를 두고, 앞에 전용 차단기(4P 30A 정도)를 둡니다. 직류 쪽은 접속반이나 인버터 입력에 최고 개방전압보다 높은 직류용을 둡니다. 서지보호기의 접지선은 분홍선(PE)으로 그립니다.</p>
+
+<h2>12. 접지</h2>
+<div class="f">보호도체 굵기 (KEC 142.3.2):  상도체 16㎟ 이하 → 같은 굵기 / 16~35㎟ → 16㎟ / 35㎟ 초과 → 절반</div>
+<p>분전반에 접지단자대(E.T)를 두고 보호도체(TFR-GV)로 접지극까지 연결합니다. 접지저항 기준(예: 100Ω 이하)을 도면에 적고, 모듈 프레임·가대도 접지합니다.</p>
+
+<h2>13. 감리 양식 도면 그리는 순서</h2>
+<ol>
+<li>맨 위에 한전 선로(점선)와 주상 변압기, "KEPCO LINE 3Φ380V 60Hz"</li>
+<li>책임분계점 점선과 "한전공사분 ⇧ / 태양광 공사분 ⇩", 빨간 글씨 "책임분계점 / 건물측 접속점"</li>
+<li>인입 케이블 표시(파란 짧은 선)와 규격·선로긍장·포설 경로</li>
+<li>큰 상자를 위아래 두 칸으로: 위 칸 WHM(송·수전 겸용, 한전 지급품), 아래 칸 연계분전반</li>
+<li>본선(세로선)에서 점(●)으로 가지를 뽑아 소내 전원(MCCB → ELB → 콘센트)</li>
+<li>본선 위에 주 차단기(MCCB 4P 정격·차단용량)</li>
+<li>가지로 서지보호기(전용 MCCB → SPD → PE)</li>
+<li>초록선으로 PEN → 접지단자대(E.T) → 접지(PE 굵기, 접지저항)</li>
+<li>분전반 아래로 인버터 케이블 표시와 인버터 상자 (여러 대면 모선에서 갈라 각각 차단기)</li>
+<li>오른쪽에 NOTE(접지단자 → 접지도체 → 접지극), 아래 표제란</li>
+</ol>
+
+<h2>14. 발전용량이 클 때 (기본 300kW 이상): ACB반</h2>
+<p>발전용량이 기준값(기본 300kW) 이상이면 연계분전반 대신 <b>ACB반</b>으로 꾸미고, 도면도 "송·수전설비 단선결선도" 양식으로 그립니다. 기준 용량은 기준값의 "ACB반으로 바꾸는 발전용량"에서 바꿀 수 있습니다.</p>
+<p><b>왜 바꾸나</b>: 전류가 수백~수천 A가 되면 MCCB로는 안정적으로 끊기 어렵고, 「한전 분산형전원 연계기술기준」이 전압·주파수 이상이나 단독운전을 감지해 끊는 보호장치를 요구합니다. MCCB는 자기 안을 흐르는 전류만 보고 끊지만, ACB는 보호계전기가 전압·전류·주파수를 종합해서 보내는 신호로 끊을 수 있습니다.</p>
+<table>
+<tr><th style="width:16%">기기</th><th style="width:32%">도면 표기 예</th><th>하는 일</th></tr>
+<tr><td>C.O.S</td><td class="l">C.O.S</td><td class="l">한전 전주 위 고압 쪽 개폐기·퓨즈 (한전 설비)</td></tr>
+<tr><td>계량용 CT</td><td class="l">CTx3 1000/5A 0.5급 15VA 40In/1s</td><td class="l">큰 전류를 계량기가 잴 수 있게 5A로 줄임. 한전 봉인 구조. 40In/1s = 정격 40배를 1초 견딤</td></tr>
+<tr><td>ACB</td><td class="l">ACB 4P 1000AT 690V 50kA</td><td class="l">기중차단기. 큰 전류를 끊고, 계전기 신호로도 끊음. 위아래 ≫ = 인출형</td></tr>
+<tr><td>보호계전기</td><td class="l">디지털 보호계전기 27, 59, 50/51, 67N, 81U, 81O, 81R</td><td class="l">전압·전류·주파수를 보다가 이상하면 ACB를 끊게 함</td></tr>
+<tr><td>PT</td><td class="l">3Ø PT 380/√3 : 190/√3 V, F, F(4A), PTT</td><td class="l">계전기용으로 전압을 낮춤. 퓨즈로 보호, 시험단자(PTT)로 점검</td></tr>
+<tr><td>보호용 CT</td><td class="l">CTx3 1000/5A 5P10 15VA, CTT</td><td class="l">계전기용으로 전류를 줄임. 5P10 = 정격 10배까지 오차 5% 이내 (보호 등급)</td></tr>
+<tr><td>조작전원</td><td class="l">MCCB 2P 30AF/15AT</td><td class="l">ACB와 계전기를 움직이는 전원. ACB 위(전원 쪽)에서 받아야 ACB가 떨어져도 살아 있음</td></tr>
+<tr><td>외부분리기</td><td class="l">SPD 앞 차단기</td><td class="l">SPD가 고장 나면 SPD만 떼어 냄</td></tr>
+</table>
+<p>보호계전기 번호 (국제 표준 장치 번호):</p>
+<table style="max-width:760px">
+<tr><th>번호</th><th>이름</th><th>언제 끊나</th></tr>
+<tr><td>27</td><td>부족전압</td><td class="l">전압이 기준보다 많이 낮아질 때 (한전 정전 등)</td></tr>
+<tr><td>59</td><td>과전압</td><td class="l">전압이 기준보다 많이 높아질 때</td></tr>
+<tr><td>50 / 51</td><td>과전류 (순시 / 한시)</td><td class="l">50은 아주 큰 전류에 바로, 51은 조금 큰 전류가 오래 흐를 때</td></tr>
+<tr><td>67N</td><td>지락 방향</td><td class="l">땅으로 새는 전류가 어느 쪽에서 났는지 가려서 끊음</td></tr>
+<tr><td>81U / 81O</td><td>저주파수 / 과주파수</td><td class="l">주파수가 60Hz에서 많이 벗어날 때</td></tr>
+<tr><td>81R</td><td>주파수 변화율 (df/dt)</td><td class="l">주파수가 갑자기 변할 때 → <b>단독운전</b>(한전 정전 중 발전소 혼자 송전) 검출. 복구 작업자 감전 방지</td></tr>
+</table>
+<div class="f">ACB 정격 = 합계 전류 × 교류 여유율보다 큰 ACB 표준 (630·800·1000·1250·1600·2000·2500A …)
+예) 500kW: 759.7A × 1.15 = 873.6A → ACB 1000AT
+ACB 차단용량 = 단락전류보다 큰 ACB 표준 (50·65·85·100kA)
+CT비 = 회사 기준표 (499kW까지), 넘으면 정격전류 × 1.3보다 큰 표준 CT (1000·1200·1500·2000/5 …)</div>
+<p><b>ACB반 도면 그리는 순서</b>는 ② 사양에 300kW 이상 값을 넣으면 위 "따라 그리기 실습"에 ACB반 순서로 나옵니다.</p>
+
+<h2>15. 자주 틀리는 점</h2>
+<ul>
+<li>설계기준온도를 안 넣거나 너무 따뜻하게 잡아 개방전압이 과소 계산됨</li>
+<li>퓨즈를 2.4배보다 크게, 또는 모듈 최대 직렬 퓨즈 정격보다 크게 고름</li>
+<li>케이블 허용전류를 공기 중(E) 표로 봐서 덕트 포설인데 가늘게 고름</li>
+<li>차단기 정격이 케이블 허용전류보다 큼 (케이블이 먼저 탐)</li>
+<li>3상 4선인데 3극 차단기·3심 케이블로 표기</li>
+<li>콘센트 회로에 누전차단기 누락, 서지보호기 앞 전용 차단기 누락</li>
+<li>보호도체 굵기를 상도체와 상관없이 적음 (감리 쪽에서 정한 굵기가 있으면 "직접 지정 → 보호도체 굵기"에 적기)</li>
+<li>300kW 이상인데 MCCB 연계분전반으로 그림, 계량용 CT와 보호용 CT를 하나로 그림, 조작전원을 ACB 아래에서 땀</li>
+</ul>
+
+<h2>발전용량별 빠른 표 (회사 기준표 방식)</h2>
+<p class="why">정격전류 = 발전용량 ÷ (√3 × 380), 차단기 = 정격전류 × 교류 여유율(지금 ${c.mfac})보다 큰 표준값, 케이블 = 최대 4회로 안에서 허용전류가 차단기 정격보다 큰 조합 중 추천 점수가 가장 낮은 것(전압강하 제외, 최소 10sq). "240*3"은 240sq 3회로이며 감소계수를 적용했습니다. 실제 현장은 길이에 따른 전압강하까지 봐야 하므로 ② 선정표 값을 쓰세요.</p>
+${quickTable(c)}
+<p class="why">150kW 이상은 지중 인입이 원칙 (한전 사전 협의 후 가공 인입 후 트레이 가능, 펜스 설치 필요). 300kW 이상은 MCCB 대신 ACB + 보호계전기 기준.</p>
+
+<h2>공사방법별 허용전류 표 (이 페이지가 쓰는 값)</h2>
+<p class="why">가교폴리에틸렌 절연 구리선, 주위 30℃. 3선 통전 10sq 이상은 회사 기준표 값이고, 나머지는 KS C IEC 60364-5-52 근사값입니다.</p>
+<table style="max-width:900px"><tr><th rowspan="2">굵기(sq)</th><th colspan="4">3선 통전 (3상) [A]</th><th colspan="2">2선 통전 (직류·단상) [A]</th><th rowspan="2">도체저항<br>(Ω/km, 20℃)</th></tr>
+<tr><th>B1 덕트·전선관</th><th>C 노출벽면</th><th>D1 지중</th><th>F 사다리 트레이</th><th>B1</th><th>F</th></tr>${ampRows}</table>
+<p>복수회로 감소계수 (같은 덕트·트레이에 여러 회로를 넣을 때):</p>
+<table style="max-width:600px"><tr><th>공사방법</th><th>1회로</th><th>2회로</th><th>3회로</th><th>4회로</th></tr>
+${['B1','C','D1','F'].map(m=>`<tr><td>${MN[m]}</td>${RED[m].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
+<div class="f">예) 150sq 지중(D1) 2회로 = 251A × 2회로 × 0.8 = 401.6A</div>
+
+<h2>한전 계량기 CT비 (회사 기준표)</h2>
+<table style="max-width:420px"><tr><th>발전용량 [kW] 이하</th><th>CT비</th></tr>${CTT.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+
+<h2>용어</h2>
+<table>
+<tr><th>용어</th><th>뜻</th></tr>
+<tr><td>개방전압</td><td class="l">모듈에 아무것도 연결하지 않았을 때 전압. 추울수록 높아짐.</td></tr>
+<tr><td>단락전류(모듈)</td><td class="l">모듈 +, − 를 바로 붙였을 때 전류. 직류 퓨즈·케이블 기준.</td></tr>
+<tr><td>최대출력추종 범위</td><td class="l">인버터가 최대 전력을 뽑아낼 수 있는 입력 전압 범위.</td></tr>
+<tr><td>역전류</td><td class="l">병렬 스트링 중 한 줄이 고장 나면 다른 줄에서 거꾸로 흘러드는 전류. 퓨즈로 막음.</td></tr>
+<tr><td>AF / AT</td><td class="l">프레임(몸체 크기) / 정격(끊어지는 기준 전류). 예: 125/75AT.</td></tr>
+<tr><td>4P / 2P</td><td class="l">차단기 극 수. 3상 4선은 4P, 단상은 2P.</td></tr>
+<tr><td>차단용량(kA)</td><td class="l">차단기가 끊을 수 있는 최대 단락전류.</td></tr>
+<tr><td>ELB</td><td class="l">누전차단기. 감전·누전 때 끊음.</td></tr>
+<tr><td>SPD</td><td class="l">서지보호기. 번개·과전압을 땅으로 흘림.</td></tr>
+<tr><td>E.T</td><td class="l">접지단자대. 접지선을 모으는 단자.</td></tr>
+<tr><td>PE / PEN</td><td class="l">보호도체(접지선) / 중성선과 보호도체를 겸한 선.</td></tr>
+<tr><td>WHM</td><td class="l">전력량계(계량기).</td></tr>
+<tr><td>책임분계점</td><td class="l">한전 설비와 고객 설비의 경계.</td></tr>
+<tr><td>TFR-CV / TFR-GV</td><td class="l">난연 가교폴리에틸렌 케이블 / 난연 접지용 절연전선.</td></tr>
+<tr><td>4/C - 16sq × 1L</td><td class="l">4심, 16㎟, 1가닥.</td></tr>
+<tr><td>H1Z2Z2-K</td><td class="l">태양광 직류 전용 케이블.</td></tr>
+<tr><td>VCB / MOF / LA</td><td class="l">특고압 진공차단기 / 계량용 변성기 / 피뢰기.</td></tr>
+</table>
+<p class="why" style="margin-top:16px">이 페이지 결과는 검토용 초안입니다. 실제 시공·인허가·사용전검사에는 전기설계 기술자 확인이 필요합니다.</p>`;
+}
+
+/* ================= 화면 ================= */
+const KEY='solarSLD_v2', OLDKEY='solarSLD_v1';
+function buildForm(){
+  const box=document.getElementById('form');
+  box.innerHTML=FORM.map(g=>`<fieldset class="${g.crit?'crit':''}"><legend>${g.g}</legend>`+(g.crit?'<details><summary style="cursor:pointer;color:#1f5fbf;margin-bottom:8px">펼쳐서 보기 / 고치기</summary>':'')+g.f.map(fd=>{
+    let inp;
+    if(fd.t==='sel') inp=`<select id="${fd.id}">${fd.o.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+    else inp=`<input id="${fd.id}" ${fd.t==='text'?'type="text"':'type="number" step="any" inputmode="decimal"'} placeholder="${fd.ph||''}">`;
+    return `<div class="row" id="r-${fd.id}"><label for="${fd.id}">${fd.l}</label>${inp}<span class="u">${fd.u||''}</span></div>`+(HINTS[fd.id]?`<div class="hint" id="h-${fd.id}">${HINTS[fd.id]}</div>`:'');
+  }).join('')+(g.crit?'</details>':'')+'</fieldset>').join('');
+}
+function allIds(){return FORM.flatMap(g=>g.f.map(f=>f.id));}
+function critDefaults(){const o={};FORM.forEach(g=>g.f.forEach(f=>{if(f.d!==undefined)o[f.id]=f.d;}));return o;}
+function readV(){const v={};allIds().forEach(id=>{v[id]=document.getElementById(id).value;});return v;}
+function writeV(v){allIds().forEach(id=>{if(v[id]!==undefined)document.getElementById(id).value=v[id];});}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(readV()));}catch(e){}}
+function load(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t);
+  const o=localStorage.getItem(OLDKEY);if(!o)return null;const d=JSON.parse(o);Object.keys(d).forEach(k=>{if(k.startsWith('c_'))delete d[k];});return d;}catch(e){return null;}}
+
+function syncGrid(){
+  const v=readV(), hv=v.g_type==='hv';
+  const kva=document.getElementById('t_kva'), z=document.getElementById('t_z');
+  kva.placeholder=hv?'승압 변압기 명판 값 (필수)':`비우면 기본값 ${LV_DEF.kva}`;
+  z.placeholder=hv?'명판 값 (필수, 예: 5)':`비우면 기본값 ${LV_DEF.z}`;
+  document.getElementById('h-t_kva').textContent=hv?'특고압: 내 승압 변압기 용량을 직접 적어야 합니다.':`저압: 비우면 기본값 ${LV_DEF.kva}kVA (한전 측 변압기를 모를 때 쓰는 일반값). 알면 적으세요.`;
+  document.getElementById('h-t_z').textContent=hv?'특고압: 변압기 명판의 %임피던스를 직접 적어야 합니다.':`저압: 비우면 기본값 ${LV_DEF.z}%. 알면 적으세요.`;
+  document.getElementById('r-c_vd').classList.toggle('hide',v.c_vdmode!=='fixed');
+  document.getElementById('r-L2').classList.toggle('hide',v.s_cb==='none');
+}
+
+let LAST=null;
+function render(){
+  syncGrid();
+  const v=readV(); save();
+  const r=calc(v); LAST=r;
+  document.getElementById('refbody').innerHTML=refHTML(critOf(v),r.missing?null:r);
+  const sld=document.getElementById('sld'), sel=document.getElementById('sel'), st=document.getElementById('steps'), ms=document.getElementById('sld-miss');
+  if(r.missing){
+    const m=`<div class="miss"><b>아래 사양을 채우면 결선도와 계산이 나옵니다.</b><br>${r.missing.map(x=>'· '+x).join('<br>')}</div>`;
+    ms.innerHTML=m; sld.innerHTML=''; sel.innerHTML='—'; st.innerHTML=m;
+    document.getElementById('gam-miss').innerHTML=m; document.getElementById('gam').innerHTML='';
+    ['chk','chk2','gam-read'].forEach(id=>document.getElementById(id).innerHTML=''); return;
+  }
+  ms.innerHTML='';
+  sld.innerHTML=draw(r);
+  const ck=chkTable(r); document.getElementById('chk').innerHTML=ck; document.getElementById('chk2').innerHTML=ck;
+  document.getElementById('gam-read').innerHTML=readGuide(r);
+  const g2=draw2(r);
+  document.getElementById('gam').innerHTML=g2;
+  document.getElementById('gam-miss').innerHTML=g2?'':'<div class="miss">감리 제출용 양식은 지금 저압 연계만 됩니다. 특고압 양식이 필요하면 알려주세요.</div>';
+  sel.innerHTML=selTable(r);
+  st.innerHTML=r.S.map(x=>`<div class="step"><h3><span>${x.t}</span><span>${x.ok===true?'<span class="ok">적합</span>':x.ok===false?'<span class="ng">확인 필요</span>':x.ok==='w'?'<span class="wa">참고</span>':''}</span></h3><div class="b">${x.b.flat(3).filter(Boolean).join('')}${EASY[parseInt(x.t)]?`<details class="easy"><summary>쉽게 풀어 보기 — 처음 보는 분을 위한 설명</summary>${EASY[parseInt(x.t)]}</details>`:''}</div></div>`).join('');
+}
+
+const EXAMPLE={s_name:'예시 현장',s_type:'flat',s_tmin:'-15',m_model:'예시 590W',m_pmax:'590',m_voc:'52.6',m_isc:'14.1',m_vmp:'44.0',m_imp:'13.41',m_tvoc:'-0.25',m_ocpr:'30',
+ a_series:'17',a_parallel:'3',a_series2:'16',a_parallel2:'2',a_series3:'',a_parallel3:'',s_cb:'auto',i_model:'예시 50kW',i_kw:'50',i_count:'2',i_phase:'3',i_vmax:'1100',i_mppt_min:'180',i_mppt_max:'1000',i_str_in:'8',i_fuse:'',i_iac:'',
+ g_type:'lv',t_kva:'',t_z:'',g_mva:'',L1:'30',L2:'',L3:'40',L4:'20',L5:'15',h_kw:'3',h_desc:'감시장치, 조명'};
+
+if(typeof document!=='undefined'){
+  window.pickCab=(k,val)=>{const el=document.getElementById('o_cab_'+k);if(!el)return;el.value=val;render();};
+  buildForm();
+  const saved=load();
+  writeV(Object.assign(critDefaults(),saved||{}));
+  document.getElementById('form').addEventListener('input',render);
+  document.getElementById('form').addEventListener('change',render);
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));
+    window.scrollTo(0,0);
+  });
+  document.getElementById('b-go').onclick=()=>document.querySelector('nav button[data-t="sld"]').click();
+  document.getElementById('b-ex').onclick=()=>{writeV(EXAMPLE);render();};
+  document.getElementById('b-clr').onclick=()=>{if(!confirm('사양 입력값을 모두 비울까요? (기준값은 그대로)'))return;
+    const cd=critDefaults();allIds().forEach(id=>{if(cd[id]===undefined){const el=document.getElementById(id);el.value=el.tagName==='SELECT'?el.options[0].value:'';}});render();};
+  document.getElementById('b-crit').onclick=()=>{writeV(critDefaults());render();};
+  const saveSvg=(sel,nm)=>{
+    const svg=document.querySelector(sel+' svg'); if(!svg) return;
+    const blob=new Blob([svg.outerHTML],{type:'image/svg+xml'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(readV().s_name||'결선도')+nm;a.click();
+  };
+  document.getElementById('b-svg2').onclick=()=>saveSvg('#gam','_감리제출용.svg');
+  document.getElementById('b-svg').onclick=()=>{
+    const svg=document.querySelector('#sld svg'); if(!svg) return;
+    const blob=new Blob([svg.outerHTML],{type:'image/svg+xml'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(readV().s_name||'결선도')+'_단선결선도.svg';a.click();
+  };
+  render();
+}
+</script>
+</body>
+</html>
